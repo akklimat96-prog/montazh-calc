@@ -245,6 +245,23 @@
 </head>
 <body class="text-slate-100 min-h-screen pb-16 selection:bg-cyan-500 selection:text-white">
 
+    <!-- Окно выбора личного профиля монтажника -->
+    <div id="profileModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/95 backdrop-blur-2xl">
+        <div class="relative w-full max-w-sm rounded-3xl p-6 sm:p-8 bg-gradient-to-b from-[#0c192c] to-[#060c16] border border-cyan-500/30 shadow-2xl text-center space-y-4">
+            <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-cyan-500/10 border border-cyan-400/40 text-2xl shadow-lg shadow-cyan-500/20">👷</div>
+            <div>
+                <h2 class="text-lg font-extrabold text-white">Личный профиль монтажника</h2>
+                <p class="text-xs text-cyan-200/80 mt-1">У каждого мастера свой индивидуальный прайс в облаке</p>
+            </div>
+            <div class="text-left space-y-1.5">
+                <label class="block text-xs font-semibold text-slate-300">Введите ваш логин или имя (например, ivan_ekb):</label>
+                <input type="text" id="profileLoginInput" placeholder="ivan_ekb" autocomplete="off" onkeydown="if(event.key==='Enter') submitProfileLogin()" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm font-bold text-white">
+                <div id="profileLoginError" class="text-xs text-rose-400 min-h-[16px]"></div>
+            </div>
+            <button type="button" onclick="submitProfileLogin()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-2.5 rounded-xl transition shadow-lg shadow-emerald-600/20">Войти</button>
+        </div>
+    </div>
+
     <div id="appMainUi" class="no-print hvac-bg-pattern min-h-screen">
         <!-- Верхняя панель МОНТАЖНОГО КАЛЬКУЛЯТОРА -->
         <header class="relative border-b border-cyan-500/25 bg-gradient-to-r from-slate-950/95 via-[#071426]/95 to-slate-950/95 backdrop-blur-xl lg:sticky lg:top-0 z-40 shadow-2xl overflow-hidden">
@@ -268,6 +285,11 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-xl bg-slate-900 border border-cyan-500/30 text-cyan-200 font-semibold">
+                        <span>👷</span>
+                        <span id="currentProfileBadge">—</span>
+                        <button type="button" onclick="openProfileModal(true)" class="ml-1 text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-0.5 rounded-lg border border-slate-600 transition">Сменить профиль</button>
+                    </div>
                     <div id="cloudStatus" class="text-xs px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 flex items-center gap-2 border border-slate-700 font-medium">
                         <span id="cloudDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
                         <span id="cloudText">Синхронизация...</span>
@@ -521,6 +543,9 @@
                             </button>
                             <button onclick="saveAsPermanentBaseline()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-2 rounded-xl transition shadow flex items-center gap-1">
                                 📌 Закрепить как Эталон
+                            </button>
+                            <button onclick="resetProfilePriceToDefault()" class="bg-rose-700 hover:bg-rose-600 text-white font-bold px-3.5 py-2 rounded-xl transition shadow flex items-center gap-1">
+                                🔄 Сбросить прайс к базовому
                             </button>
                         </div>
                     </div>
@@ -987,25 +1012,93 @@
         let isEditMode = false;
         let currentPreviewMode = 'draft';
 
+        // Система личных профилей монтажников
+        const PROFILE_STORAGE_KEY = 'installer_profile_id_v27';
+        let currentUserId = '';
+
+        function normalizeUserId(raw) {
+            return String(raw || '').trim().toLowerCase().replace(/[^a-z0-9а-яё_-]/gi, '_').replace(/_+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
+        }
+
+        function getLocalItemsKey() { return `calc_price_${currentUserId || 'default'}_v27`; }
+        function getLocalBaselineKey() { return `calc_baseline_${currentUserId || 'default'}_v27`; }
+        function getCloudPriceDocName() { return `installer_${currentUserId || 'default'}_priceList`; }
+        function getCloudBaselineDocName() { return `installer_${currentUserId || 'default'}_baseline`; }
+
+        function safeLocalGet(key) {
+            try { return localStorage.getItem(key); } catch(e) { return null; }
+        }
+        function safeLocalSet(key, val) {
+            try { localStorage.setItem(key, val); } catch(e) {}
+        }
+
+        function updateProfileHeaderUI() {
+            const badge = document.getElementById('currentProfileBadge');
+            if (badge) badge.innerText = currentUserId || '—';
+        }
+
+        function openProfileModal(prefill = false) {
+            const modal = document.getElementById('profileModal');
+            const inp = document.getElementById('profileLoginInput');
+            const err = document.getElementById('profileLoginError');
+            if (err) err.innerText = '';
+            if (inp) inp.value = prefill ? currentUserId : '';
+            if (modal) modal.classList.remove('hidden');
+            setTimeout(() => { if (inp) inp.focus(); }, 100);
+        }
+
+        function closeProfileModal() {
+            const modal = document.getElementById('profileModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function submitProfileLogin() {
+            const inp = document.getElementById('profileLoginInput');
+            const err = document.getElementById('profileLoginError');
+            const uid = normalizeUserId(inp ? inp.value : '');
+            if (!uid) {
+                if (err) err.innerText = 'Пожалуйста, введите логин или имя';
+                return;
+            }
+            currentUserId = uid;
+            safeLocalSet(PROFILE_STORAGE_KEY, currentUserId);
+            updateProfileHeaderUI();
+            closeProfileModal();
+            reloadProfileData();
+            showToast(`👷 Профиль: ${currentUserId}`);
+        }
+
+        function resetProfilePriceToDefault() {
+            if (!currentUserId) { openProfileModal(false); return; }
+            if (!confirm(`Сбросить ваш личный прайс (${currentUserId}) к базовому шаблону? Другие монтажники не затронуты.`)) return;
+            items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+            safeLocalSet(getLocalItemsKey(), JSON.stringify(items));
+            safeLocalSet(getLocalBaselineKey(), JSON.stringify(items));
+            db.collection("settings").doc(getCloudPriceDocName()).set({ items: items, userId: currentUserId, updatedAt: Date.now() }).catch(console.error);
+            db.collection("settings").doc(getCloudBaselineDocName()).set({ items: items, userId: currentUserId, updatedAt: Date.now() }).catch(console.error);
+            renderAll();
+            showToast('✅ Ваш прайс сброшен к базовому');
+        }
+
         // Ключи памяти монтажника
-        const LOCAL_ITEMS_KEY = 'kryukov_items_emp_v20';
-        const LOCAL_BASELINE_KEY = 'kryukov_baseline_emp_v20';
-        const LOCAL_UNITS_KEY = 'hvac_units_emp_isolated_v16';
+        let LOCAL_ITEMS_KEY = 'calc_price_default_v27';
+        let LOCAL_BASELINE_KEY = 'calc_baseline_default_v27';
+        const LOCAL_UNITS_KEY = 'hvac_units_emp_isolated_v27';
         const LOCAL_HISTORY_KEY = 'hvac_objects_history_emp_v5';
         const LOCAL_DELETED_HISTORY_KEY = 'hvac_deleted_estimates_emp_v1';
         let hasInitialCloudSync = false;
 
         function getDeletedEstimateIds() {
-            try { return new Set(JSON.parse(localStorage.getItem(LOCAL_DELETED_HISTORY_KEY) || '[]')); } catch(e) { return new Set(); }
+            try { return new Set(JSON.parse(safeLocalGet(LOCAL_DELETED_HISTORY_KEY) || '[]')); } catch(e) { return new Set(); }
         }
         function markEstimateDeleted(id) {
             const s = getDeletedEstimateIds();
             s.add(id);
-            localStorage.setItem(LOCAL_DELETED_HISTORY_KEY, JSON.stringify(Array.from(s).slice(-300)));
+            safeLocalSet(LOCAL_DELETED_HISTORY_KEY, JSON.stringify(Array.from(s).slice(-300)));
         }
 
-        const CLOUD_PRICE_DOC = 'price_list_emp_v7';
-        const CLOUD_BASELINE_DOC = 'baseline_emp_v7';
+        let CLOUD_PRICE_DOC = 'installer_default_priceList';
+        let CLOUD_BASELINE_DOC = 'installer_default_baseline';
 
         function getItemEffectiveUnitPrice(item, unitMult, pipeSpec) {
             if (item.cat === 'work') {
@@ -1139,31 +1232,61 @@
             }
         }
 
-        function loadState() {
-            try { items = JSON.parse(localStorage.getItem(LOCAL_ITEMS_KEY)) || JSON.parse(JSON.stringify(DEFAULT_ITEMS)); } catch(e) { items = JSON.parse(JSON.stringify(DEFAULT_ITEMS)); }
+        function reloadProfileData() {
+            LOCAL_ITEMS_KEY = getLocalItemsKey();
+            LOCAL_BASELINE_KEY = getLocalBaselineKey();
+            CLOUD_PRICE_DOC = getCloudPriceDocName();
+            CLOUD_BASELINE_DOC = getCloudBaselineDocName();
+            try {
+                const raw = safeLocalGet(LOCAL_ITEMS_KEY);
+                items = raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+            } catch(e) {
+                items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+            }
             mergeMissingDefaultItems();
-            try { units = JSON.parse(localStorage.getItem(LOCAL_UNITS_KEY)); if (!Array.isArray(units) || !units.length) units = [createDefaultUnit(1)]; } catch(e) { units = [createDefaultUnit(1)]; }
-            try { savedObjects = JSON.parse(localStorage.getItem(LOCAL_HISTORY_KEY)) || []; } catch(e) { savedObjects = []; }
+            syncActiveUnitToUI();
+            renderAll();
+            syncPricesFromCloud();
+        }
+
+        function loadState() {
+            try { units = JSON.parse(safeLocalGet(LOCAL_UNITS_KEY)); if (!Array.isArray(units) || !units.length) units = [createDefaultUnit(1)]; } catch(e) { units = [createDefaultUnit(1)]; }
+            try { savedObjects = JSON.parse(safeLocalGet(LOCAL_HISTORY_KEY)) || []; } catch(e) { savedObjects = []; }
 
             activeUnitIndex = 0;
             syncIncludeOrgCheckboxes();
             syncActiveUnitToUI();
             updateHistoryBadge();
-            renderAll();
 
-            syncPricesFromCloud();
+            // Автоматический вход по ?user=... или из localStorage
+            let urlUser = '';
+            try {
+                const params = new URLSearchParams(window.location.search);
+                urlUser = normalizeUserId(params.get('user'));
+            } catch(e) {}
+            const savedUser = normalizeUserId(safeLocalGet(PROFILE_STORAGE_KEY));
+            currentUserId = urlUser || savedUser;
+            if (currentUserId) {
+                safeLocalSet(PROFILE_STORAGE_KEY, currentUserId);
+                updateProfileHeaderUI();
+                reloadProfileData();
+            } else {
+                items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+                renderAll();
+                openProfileModal(false);
+            }
             startRealtimeProjectsSync();
         }
 
         function startRealtimeProjectsSync() {
-            db.collection("estimates_emp_v4").onSnapshot((snapshot) => {
+            db.collection("estimates").onSnapshot((snapshot) => {
                 const deletedIds = getDeletedEstimateIds();
                 const cloudMap = new Map();
                 snapshot.forEach(doc => {
                     const data = doc.data();
                     const docId = (data && data.id) ? data.id : doc.id;
                     if (deletedIds.has(docId) || deletedIds.has(doc.id)) {
-                        db.collection("estimates_emp_v4").doc(doc.id).delete().catch(console.error);
+                        db.collection("estimates").doc(doc.id).delete().catch(console.error);
                         return;
                     }
                     if (data && data.id) cloudMap.set(data.id, data);
@@ -1174,7 +1297,7 @@
                         if (localObj && localObj.id && localObj.pendingCloudSync && !deletedIds.has(localObj.id) && !cloudMap.has(localObj.id)) {
                             const cleanObj = { ...localObj };
                             delete cleanObj.pendingCloudSync;
-                            db.collection("estimates_emp_v4").doc(localObj.id).set(cleanObj).catch(console.error);
+                            db.collection("estimates").doc(localObj.id).set(cleanObj).catch(console.error);
                             cloudMap.set(localObj.id, cleanObj);
                         }
                     });
@@ -1188,14 +1311,14 @@
         }
 
         function syncProjectsFromCloud(showNotification = false) {
-            db.collection("estimates_emp_v4").get().then((snapshot) => {
+            db.collection("estimates").get().then((snapshot) => {
                 const deletedIds = getDeletedEstimateIds();
                 const cloudMap = new Map();
                 snapshot.forEach(doc => {
                     const data = doc.data();
                     const docId = (data && data.id) ? data.id : doc.id;
                     if (deletedIds.has(docId) || deletedIds.has(doc.id)) {
-                        db.collection("estimates_emp_v4").doc(doc.id).delete().catch(console.error);
+                        db.collection("estimates").doc(doc.id).delete().catch(console.error);
                         return;
                     }
                     if (data && data.id) cloudMap.set(data.id, data);
@@ -1327,7 +1450,7 @@
             }).join('');
         }
 
-        function updateHistoryBadge() { document.getElementById('historyCountBadge').innerText = savedObjects.length; }
+        function updateHistoryBadge() { document.getElementById('historyCountBadge').innerText = savedObjects.filter(o => currentUserId && o.installerId === currentUserId).length; }
 
         function getStatusBadgeHtml(status) {
             if (status === 'stage1') return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/40">🔵 1-й этап (Трасса)</span>`;
@@ -1380,6 +1503,7 @@
                 phone: document.getElementById('objPhone').value.trim(),
                 status: document.getElementById('objStatus').value || 'wait',
                 note: document.getElementById('objNote').value.trim(),
+                installerId: currentUserId || 'unknown',
                 discountVal: parseFloat(document.getElementById('discountVal').value) || 0,
                 discountType: document.getElementById('discountType').value || 'rub',
                 units: JSON.parse(JSON.stringify(units)),
@@ -1393,7 +1517,7 @@
             localStorage.setItem(LOCAL_HISTORY_KEY, JSON.stringify(savedObjects));
             updateHistoryBadge();
 
-            db.collection("estimates_emp_v4").doc(record.id).set(record).then(() => {
+            db.collection("estimates").doc(record.id).set(record).then(() => {
                 const savedRec = savedObjects.find(o => o.id === record.id);
                 if (savedRec) delete savedRec.pendingCloudSync;
                 localStorage.setItem(LOCAL_HISTORY_KEY, JSON.stringify(savedObjects));
@@ -1408,7 +1532,7 @@
             if (!obj) return;
             obj.status = newStatus;
             localStorage.setItem(LOCAL_HISTORY_KEY, JSON.stringify(savedObjects));
-            db.collection("estimates_emp_v4").doc(id).update({ status: newStatus }).catch(console.error);
+            db.collection("estimates").doc(id).update({ status: newStatus }).catch(console.error);
             renderHistoryList();
             showToast('Статус объекта обновлен!');
         }
@@ -1426,8 +1550,9 @@
         
         function renderHistoryList() {
             const container = document.getElementById('historyListContainer');
-            if (!savedObjects.length) { container.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm">В архиве пока нет сохраненных объектов.</div>`; return; }
-            container.innerHTML = savedObjects.map(obj => {
+            const myObjects = savedObjects.filter(o => currentUserId && o.installerId === currentUserId);
+            if (!myObjects.length) { container.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm">В вашем профиле (${currentUserId || '—'}) пока нет сохранённых объектов.</div>`; return; }
+            container.innerHTML = myObjects.map(obj => {
                 let brkHtml = '';
                 if (obj.detailedBreakdown && obj.detailedBreakdown.length) {
                     brkHtml = `<div id="brk_${obj.id}" class="hidden mt-3 pt-3 border-t border-slate-800 space-y-2 text-xs">
@@ -1515,7 +1640,7 @@
             localStorage.setItem(LOCAL_HISTORY_KEY, JSON.stringify(savedObjects));
             updateHistoryBadge(); renderHistoryList();
             try {
-                await db.collection("estimates_emp_v4").doc(id).delete();
+                await db.collection("estimates").doc(id).delete();
                 showToast('Проект удалён из облака');
             } catch (err) {
                 console.error(err);
@@ -3504,5 +3629,6 @@
     </script>
 </body>
 </html>
+
 
 
