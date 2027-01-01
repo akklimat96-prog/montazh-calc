@@ -392,6 +392,7 @@
                             <div class="sm:col-span-3">
                                 <label class="block text-xs font-bold text-emerald-400 mb-1.5 whitespace-nowrap">❄️ 1. Мощность блока</label>
                                 <select id="modelMultiplier" onchange="onUnitMetaChange()" class="pro-input w-full h-11 rounded-xl px-2.5 text-xs sm:text-sm font-semibold">
+                                    <option value="1.0">— Не выбрано —</option>
                                     <option value="1.0">07–11 BTU (×1.0)</option>
                                     <option value="1.3">12–18 BTU (×1.3)</option>
                                     <option value="1.7">19–30 BTU (×1.7)</option>
@@ -401,6 +402,7 @@
                             <div class="sm:col-span-3">
                                 <label class="block text-xs font-bold text-amber-400 mb-1.5 whitespace-nowrap">🟠 2. Труба трассы</label>
                                 <select id="pipeSpecSelect" onchange="onUnitMetaChange()" class="pro-input w-full h-11 rounded-xl px-2.5 text-xs sm:text-sm font-semibold">
+                                    <option value="none">— Не выбрано (без трубы, монтаж 600 ₽/м) —</option>
                                     <option value="1/4_3/8">1/4 + 3/8 (600 ₽/м)</option>
                                     <option value="1/4_1/2">1/4 + 1/2 (670 ₽/м)</option>
                                     <option value="1/4_5/8">1/4 + 5/8 (710 ₽/м)</option>
@@ -669,7 +671,6 @@
                 <div class="hidden sm:flex px-4 py-3 bg-slate-950 border-b border-slate-800 items-center justify-between gap-2 shrink-0 flex-wrap">
                     <div class="flex flex-wrap gap-1.5">
                         <button onclick="switchPreviewMode('draft')" id="prevBtn_draft" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white transition">👁️ Смета клиенту</button>
-                        <button onclick="switchPreviewMode('act')" id="prevBtn_act" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-sky-300 hover:text-white transition">📝 Акт / Гарантия</button>
                         <button onclick="switchPreviewMode('pricelist')" id="prevBtn_pricelist" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-emerald-300 hover:text-white transition">📋 Прайс клиенту</button>
                         <button onclick="switchPreviewMode('warehouse')" id="prevBtn_warehouse" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 hover:text-white transition">📦 Заказ на склад</button>
                         <button onclick="switchPreviewMode('text')" id="prevBtn_text" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 hover:text-white transition">💬 Текст (WhatsApp)</button>
@@ -932,6 +933,7 @@
         ];
 
         const PIPE_ROUTE_PRICES = {
+            'none': 600,
             '1/4_3/8': 420,
             '1/4_1/2': 470,
             '1/4_5/8': 500,
@@ -941,6 +943,7 @@
         };
 
         const PIPE_ROUTE_MULTS = {
+            'none': 600 / 420,
             '1/4_3/8': 1.0,
             '1/4_1/2': 470 / 420,
             '1/4_5/8': 500 / 420,
@@ -1103,7 +1106,9 @@
         function getItemEffectiveUnitPrice(item, unitMult, pipeSpec) {
             if (item.cat === 'work') {
                 if (item.id === 'w_route' || item.isRouteWork) {
-                    return round10(PIPE_ROUTE_PRICES[pipeSpec] || 420);
+                    if (item._manualRoutePrice) return round10(Math.max(0, item.retail || 0));
+                    if (pipeSpec === 'none') return 600;
+                    return round10(PIPE_ROUTE_PRICES[pipeSpec] !== undefined ? PIPE_ROUTE_PRICES[pipeSpec] : 420);
                 }
                 if (item.id === 'w_in_unit' || item.id === 'w_out_unit' || item.id === 'w_stage2_call') {
                     return round10((item.retail || 0) * (parseFloat(unitMult) || 1.0));
@@ -1587,7 +1592,6 @@
                             </div>
                         </div>
                         <div class="flex flex-wrap gap-2">
-                            <button onclick="openActForHistoryObject('${obj.id}')" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition" title="Открыть Акт выполненных работ и гарантийный талон по этой смете">📝 Акт</button>
                             <button onclick="loadObjectFromHistory('${obj.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg transition">Загрузить</button>
                             <button onclick="deleteObjectFromHistory('${obj.id}')" class="bg-slate-800 hover:bg-rose-950 text-rose-300 text-xs px-2.5 py-1.5 rounded-lg transition">🗑</button>
                         </div>
@@ -1625,12 +1629,6 @@
                 showToast(`Загружен: ${obj.address}`);
             }
             return true;
-        }
-
-        function openActForHistoryObject(id) {
-            if (!loadObjectFromHistory(id, true)) return;
-            toggleHistoryModal();
-            openPreviewModal('act');
         }
 
         async function deleteObjectFromHistory(id) {
@@ -2036,7 +2034,7 @@
         function computeUnitTotals(u) {
             const mult = parseFloat(u.mult) || 1.0;
             const pipeSpec = u.pipeSpec || '1/4_3/8';
-            const routePrice = PIPE_ROUTE_PRICES[pipeSpec] || 600;
+            const routePrice = pipeSpec === 'none' ? 600 : (PIPE_ROUTE_PRICES[pipeSpec] !== undefined ? PIPE_ROUTE_PRICES[pipeSpec] : 600);
             const eqCost = parseFloat(u.eqCost) || 0;
             const eqRetail = round10(parseFloat(u.eqRetail) || 0);
             let clientWork = 0, clientMat = 0, zakupMat = 0, rashodkaMat = 0;
@@ -2087,7 +2085,7 @@
             const finalClient = round10(Math.max(0, subtotalClient - discountRub));
             const totalZakup = Math.round(zm + ec);
             const curPipeSpec = document.getElementById('pipeSpecSelect').value || '1/4_3/8';
-            const curRoutePrice = PIPE_ROUTE_PRICES[curPipeSpec] || 600;
+            const curRoutePrice = curPipeSpec === 'none' ? 600 : (PIPE_ROUTE_PRICES[curPipeSpec] !== undefined ? PIPE_ROUTE_PRICES[curPipeSpec] : 600);
             return {
                 mult: parseFloat(document.getElementById('modelMultiplier').value) || 1.0,
                 routePrice: curRoutePrice,
@@ -2392,129 +2390,6 @@
                     <span>Сформировано ${today}</span>
                 </div>
             </div>`;
-        }
-
-        let actWarrantyMonths = 12;
-
-        function setActWarrantyMonths(months) {
-            actWarrantyMonths = parseInt(months, 10) || 12;
-            const modal = document.getElementById('previewModal');
-            if (modal && !modal.classList.contains('hidden') && currentPreviewMode === 'act') {
-                switchPreviewMode('act');
-            }
-        }
-
-        function generateActHtml() {
-            const t = computeCurrentTotals();
-            const address = document.getElementById('objAddress').value.trim();
-            const client = document.getElementById('objClient').value.trim();
-            const phone = document.getElementById('objPhone').value.trim();
-            const today = new Date().toLocaleDateString('ru-RU');
-            const actNum = 'А-' + today.replace(/\./g, '').slice(0, 4) + '-' + String(Math.floor(100 + (t.finalClient % 899)));
-
-            const headerHtml = buildDocThemeHeaderHtml(
-                `АКТ ВЫПОЛНЕННЫХ РАБОТ № ${actNum}`,
-                'Приёмка-передача монтажных работ и гарантийный талон',
-                today,
-                ''
-            );
-
-            const executorHtml = `
-            <table style="width:100%; border-collapse:collapse; background:#f8fafc; border:1px solid #cbd5e1; border-left:4px solid #0f172a; margin-bottom:12px; font-size:11.5px; line-height:1.45;">
-                <tr>
-                    <td style="padding:8px 12px;">
-                        <div style="font-size:10px; font-weight:700; text-transform:uppercase; color:#64748b; margin-bottom:2px;">Исполнитель</div>
-                        <div style="font-weight:700; color:#0f172a;">Монтажная бригада (климатические системы)</div>
-                    </td>
-                </tr>
-            </table>`;
-
-            const metaHtml = `
-            <table style="width:100%; border-collapse:collapse; background:#f8fafc; border:1px solid #cbd5e1; border-left:4px solid #0284c7; margin-bottom:12px; font-size:12px;">
-                <tr>
-                    <td style="padding:8px 12px; width:38%; vertical-align:top; border-right:1px solid #e2e8f0;"><span style="color:#64748b; display:block; font-size:10px; font-weight:700; text-transform:uppercase;">Объект монтажа</span><strong style="color:#0f172a;">${address || '—'}</strong></td>
-                    <td style="padding:8px 12px; width:32%; vertical-align:top; border-right:1px solid #e2e8f0;"><span style="color:#64748b; display:block; font-size:10px; font-weight:700; text-transform:uppercase;">Заказчик</span><strong style="color:#0f172a;">${client || '—'}</strong></td>
-                    <td style="padding:8px 12px; width:30%; vertical-align:top;"><span style="color:#64748b; display:block; font-size:10px; font-weight:700; text-transform:uppercase;">Телефон заказчика</span><strong style="color:#0f172a; white-space:nowrap;">${phone || '—'}</strong></td>
-                </tr>
-            </table>`;
-
-            let rowsHtml = '';
-            let idx = 1;
-            units.forEach((u, uIdx) => {
-                const ut = computeUnitTotals(u);
-                if (units.length > 1) {
-                    rowsHtml += `<tr style="background:#eef2f7; color:#0f172a; font-weight:700;"><td colspan="5" style="border:1px solid #cbd5e1; border-left:4px solid #0284c7; padding:6px 10px;">Система ${uIdx + 1}: ${u.title}</td><td style="border:1px solid #cbd5e1; padding:6px 10px; text-align:right; white-space:nowrap;">${ut.totalClient.toLocaleString('ru-RU')} ₽</td></tr>`;
-                }
-                if (u.eqName || ut.eqRetail > 0) {
-                    rowsHtml += `<tr style="background:#ffffff;"><td style="border:1px solid #cbd5e1; padding:5px 6px; text-align:center; color:#64748b;">${idx++}</td><td style="border:1px solid #cbd5e1; padding:5px 10px; font-weight:600; color:#0f172a;">${u.eqName || 'Климатическое оборудование'}</td><td style="border:1px solid #cbd5e1; padding:5px 6px; text-align:center; color:#475569;">компл</td><td style="border:1px solid #cbd5e1; padding:5px 6px; text-align:center;">1</td><td style="border:1px solid #cbd5e1; padding:5px 10px; text-align:right; white-space:nowrap;">${ut.eqRetail.toLocaleString('ru-RU')}</td><td style="border:1px solid #cbd5e1; padding:5px 10px; text-align:right; font-weight:600; white-space:nowrap;">${ut.eqRetail.toLocaleString('ru-RU')}</td></tr>`;
-                }
-                items.forEach(item => {
-                    const q = (u.quantities && u.quantities[item.id]) ? u.quantities[item.id] : 0; if (q <= 0) return;
-                    const unitPrice = getItemEffectiveUnitPrice(item, ut.mult, ut.pipeSpec);
-                    const rowSum = round10(unitPrice * q);
-                    rowsHtml += `<tr style="background:${idx % 2 === 0 ? '#f8fafc' : '#ffffff'};"><td style="border:1px solid #cbd5e1; padding:5px 6px; text-align:center; color:#64748b;">${idx++}</td><td style="border:1px solid #cbd5e1; padding:5px 10px; color:#1e293b;">${item.name}</td><td style="border:1px solid #cbd5e1; padding:5px 6px; text-align:center; color:#475569;">${item.unit}</td><td style="border:1px solid #cbd5e1; padding:5px 6px; text-align:center;">${q}</td><td style="border:1px solid #cbd5e1; padding:5px 10px; text-align:right; white-space:nowrap;">${unitPrice.toLocaleString('ru-RU')}</td><td style="border:1px solid #cbd5e1; padding:5px 10px; text-align:right; font-weight:600; color:#0f172a; white-space:nowrap;">${rowSum.toLocaleString('ru-RU')}</td></tr>`;
-                });
-            });
-
-            if (t.discountRub > 0) {
-                rowsHtml += `<tr style="background:#fff1f2; color:#be123c; font-weight:700;"><td colspan="5" style="border:1px solid #cbd5e1; padding:6px 10px; text-align:right;">Скидка:</td><td style="border:1px solid #cbd5e1; padding:6px 10px; text-align:right; white-space:nowrap;">−${t.discountRub.toLocaleString('ru-RU')} ₽</td></tr>`;
-            }
-            rowsHtml += `<tr style="background:#0f172a; color:#ffffff; font-weight:700;"><td colspan="5" style="border:1px solid #0f172a; padding:8px 10px; text-align:right; text-transform:uppercase;">Всего к оплате по акту:</td><td style="border:1px solid #0f172a; padding:8px 10px; text-align:right; font-size:14px; color:#6ee7b7; white-space:nowrap;">${t.finalClient.toLocaleString('ru-RU')} ₽</td></tr>`;
-
-            return `<div style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-variant-numeric:tabular-nums; font-size:11.5px; line-height:1.4; color:#0f172a; background-color:#ffffff; background-image:${getHvacWatermarkBgUrl()}; background-repeat:repeat; background-size:260px 260px; border:1px solid #cbd5e1; border-radius:4px; padding:18px 20px;">
-                ${headerHtml}
-                ${executorHtml}
-                ${metaHtml}
-                <table style="width:100%; border-collapse:collapse; border:1px solid #cbd5e1; margin-bottom:12px; background:rgba(255,255,255,0.85);">
-                    <thead>
-                        <tr style="background:#0f172a; color:#ffffff;">
-                            <th style="border:1px solid #0f172a; padding:7px 6px; text-align:center; width:30px; font-weight:600;">№</th>
-                            <th style="border:1px solid #0f172a; padding:7px 10px; text-align:left; font-weight:600;">Выполненные работы и материалы</th>
-                            <th style="border:1px solid #0f172a; padding:7px 6px; text-align:center; width:46px; font-weight:600;">Ед.</th>
-                            <th style="border:1px solid #0f172a; padding:7px 6px; text-align:center; width:56px; font-weight:600;">Кол-во</th>
-                            <th style="border:1px solid #0f172a; padding:7px 10px; text-align:right; width:86px; font-weight:600;">Цена, ₽</th>
-                            <th style="border:1px solid #0f172a; padding:7px 10px; text-align:right; width:96px; font-weight:600;">Сумма, ₽</th>
-                        </tr>
-                    </thead>
-                    <tbody>${rowsHtml}</tbody>
-                </table>
-
-                <div style="background:#ecfdf5; border:1px solid #6ee7b7; border-left:4px solid #059669; border-radius:4px; padding:10px 12px; margin-bottom:14px; page-break-inside:avoid;">
-                    <div style="font-weight:700; color:#065f46; text-transform:uppercase; font-size:11px; margin-bottom:4px;">ГАРАНТИЙНЫЙ ТАЛОН НА МОНТАЖНЫЕ РАБОТЫ</div>
-                    <div style="color:#0f172a; font-size:11.5px; line-height:1.45;">
-                        • <b>Дата монтажа и запуска:</b> ${today} &nbsp;&nbsp;|&nbsp;&nbsp; <b>Гарантийный срок:</b> ${actWarrantyMonths} мес.<br>
-                        • Работы выполнены в полном объёме. Климатическое оборудование проверено во всех рабочих режимах в присутствии Заказчика. Претензий к качеству, герметичности и внешнему виду Заказчик не имеет.
-                    </div>
-                </div>
-
-                <table style="width:100%; border-collapse:collapse; margin-top:14px; font-size:12px; page-break-inside:avoid;">
-                    <tr>
-                        <td style="width:50%; padding:10px 14px 4px 0; vertical-align:bottom;">
-                            <div style="font-size:10px; font-weight:700; text-transform:uppercase; color:#64748b; margin-bottom:16px;">Исполнитель</div>
-                            <div style="border-bottom:1px solid #0f172a; padding-bottom:3px; color:#0f172a;">____________________ / ________________</div>
-                        </td>
-                        <td style="width:50%; padding:10px 0 4px 14px; vertical-align:bottom;">
-                            <div style="font-size:10px; font-weight:700; text-transform:uppercase; color:#64748b; margin-bottom:16px;">Заказчик (работы принял, гарантию получил)</div>
-                            <div style="border-bottom:1px solid #0f172a; padding-bottom:3px; color:#0f172a;">____________________ / ${client || '________________'}</div>
-                        </td>
-                    </tr>
-                </table>
-            </div>`;
-        }
-
-        function buildActText() {
-            const t = computeCurrentTotals();
-            const today = new Date().toLocaleDateString('ru-RU');
-            const addr = document.getElementById('objAddress').value.trim();
-            const cl = document.getElementById('objClient').value.trim();
-            const ph = document.getElementById('objPhone').value.trim();
-            let txt = `📝 АКТ ВЫПОЛНЕННЫХ РАБОТ И ГАРАНТИЯ (${today})\n`;
-            if (addr) txt += `📍 Объект: ${addr}\n`;
-            if (cl) txt += `👤 Заказчик: ${cl}\n`;
-            if (ph) txt += `📞 Тел.: ${ph}\n`;
-            txt += `\n💰 ИТОГО ПО АКТУ: ${t.finalClient.toLocaleString('ru-RU')} ₽\n`;
-            txt += `🛡 Гарантия на монтажные работы: ${actWarrantyMonths} мес. с ${today}.`;
-            return txt;
         }
 
         function generateClientPriceListHtml() {
@@ -3000,166 +2875,6 @@
                 items.filter(it => it.cat === 'work' && !it.isTo && it.id !== 'w_in_unit' && it.id !== 'w_out_unit' && it.id !== 'w_route').forEach(it => {
                     drawPriceRow(it.name, it.unit, `${round10(it.retail).toLocaleString('ru-RU')} ₽`, false, rIdx++);
                 });
-            } else if (docType === 'act') {
-                const t = computeCurrentTotals();
-                const address = document.getElementById('objAddress').value.trim();
-                const client = document.getElementById('objClient').value.trim();
-                const phone = document.getElementById('objPhone').value.trim();
-                const actNum = 'А-' + today.replace(/\./g, '').slice(0, 4) + '-' + String(Math.floor(100 + (t.finalClient % 899)));
-                const useIp = isOrgDetailsIncluded();
-
-                drawHvacBannerHeader(`АКТ ВЫПОЛНЕННЫХ РАБОТ № ${actNum}`, 'Приёмка-передача монтажных работ и гарантийный талон', '');
-                const exH = 66;
-                drawCellBox(M, y, CW, exH, '#f8fafc');
-                page.ctx.fillStyle = '#0f172a';
-                page.ctx.fillRect(M, y, 6, exH);
-                page.ctx.fillStyle = '#64748b';
-                page.ctx.font = `700 16px ${FONT_FAMILY}`;
-                page.ctx.textAlign = 'left';
-                page.ctx.fillText('ИСПОЛНИТЕЛЬ:', M + 18, y + 22);
-                page.ctx.fillStyle = '#0f172a';
-                page.ctx.font = `700 20px ${FONT_FAMILY}`;
-                page.ctx.fillText('Монтажная бригада (климатические системы)', M + 18, y + 48);
-                y += exH + 16;
-
-                const mCols = [520, 480, 436];
-                const metaH = 78;
-                drawCellBox(M, y, mCols[0], metaH, '#f8fafc');
-                drawCellBox(M + mCols[0], y, mCols[1], metaH, '#f8fafc');
-                drawCellBox(M + mCols[0] + mCols[1], y, mCols[2], metaH, '#f8fafc');
-                page.ctx.fillStyle = '#0284c7';
-                page.ctx.fillRect(M, y, 6, metaH);
-                const labels = ['ОБЪЕКТ МОНТАЖА', 'ЗАКАЗЧИК', 'ТЕЛЕФОН ЗАКАЗЧИКА'];
-                const vals = [address || '—', client || '—', phone || '—'];
-                let mx = M;
-                for (let i = 0; i < 3; i++) {
-                    page.ctx.fillStyle = '#64748b';
-                    page.ctx.font = `700 18px ${FONT_FAMILY}`;
-                    page.ctx.textAlign = 'left';
-                    page.ctx.fillText(labels[i], mx + 14, y + 22);
-                    page.ctx.fillStyle = '#0f172a';
-                    page.ctx.font = `700 22px ${FONT_FAMILY}`;
-                    const vLine = wrapCanvasLines(page.ctx, vals[i], mCols[i] - 28)[0];
-                    page.ctx.fillText(vLine, mx + 14, y + 50);
-                    mx += mCols[i];
-                }
-                y += metaH + 18;
-
-                const cols = [64, 792, 100, 120, 170, 190];
-                function drawActHeader() {
-                    const headers = ['№', 'Выполненные работы и материалы', 'Ед.', 'Кол-во', 'Цена, ₽', 'Сумма, ₽'];
-                    const aligns = ['center', 'left', 'center', 'center', 'right', 'right'];
-                    let cx = M;
-                    for (let i = 0; i < 6; i++) {
-                        drawCellBox(cx, y, cols[i], 46, '#0f172a', '#0f172a');
-                        page.ctx.fillStyle = '#ffffff';
-                        page.ctx.font = `700 21px ${FONT_FAMILY}`;
-                        page.ctx.textAlign = aligns[i];
-                        const tx = aligns[i] === 'left' ? cx + 14 : (aligns[i] === 'right' ? cx + cols[i] - 14 : cx + cols[i] / 2);
-                        page.ctx.fillText(headers[i], tx, y + 23);
-                        cx += cols[i];
-                    }
-                    y += 46;
-                }
-                drawActHeader();
-
-                let idx = 1;
-                units.forEach((u, uIdx) => {
-                    const ut = computeUnitTotals(u);
-                    if (units.length > 1) {
-                        ensureSpace(44, drawActHeader);
-                        const leftW = cols[0] + cols[1] + cols[2] + cols[3] + cols[4];
-                        drawCellBox(M, y, leftW, 44, '#e2e8f0');
-                        drawCellBox(M + leftW, y, cols[5], 44, '#e2e8f0');
-                        page.ctx.fillStyle = '#0f172a';
-                        page.ctx.font = `700 22px ${FONT_FAMILY}`;
-                        page.ctx.textAlign = 'left';
-                        page.ctx.fillText(`Система ${uIdx + 1}: ${u.title}`, M + 14, y + 22);
-                        page.ctx.textAlign = 'right';
-                        page.ctx.fillText(`${ut.totalClient.toLocaleString('ru-RU')} ₽`, M + CW - 14, y + 22);
-                        y += 44;
-                    }
-                    const rowsToDraw = [];
-                    if (u.eqName || ut.eqRetail > 0) {
-                        rowsToDraw.push({ idx: idx++, name: u.eqName || 'Климатическое оборудование', unit: 'компл', qty: '1', price: ut.eqRetail.toLocaleString('ru-RU'), sum: ut.eqRetail.toLocaleString('ru-RU'), bold: true });
-                    }
-                    items.forEach(item => {
-                        const q = (u.quantities && u.quantities[item.id]) ? u.quantities[item.id] : 0;
-                        if (q <= 0) return;
-                        const unitPrice = getItemEffectiveUnitPrice(item, ut.mult, ut.pipeSpec);
-                        const rowSum = round10(unitPrice * q);
-                        rowsToDraw.push({ idx: idx++, name: item.name, unit: item.unit, qty: String(q), price: unitPrice.toLocaleString('ru-RU'), sum: rowSum.toLocaleString('ru-RU'), bold: false });
-                    });
-                    rowsToDraw.forEach((r, ri) => {
-                        page.ctx.font = `${r.bold ? '600' : '400'} 21px ${FONT_FAMILY}`;
-                        const lines = wrapCanvasLines(page.ctx, r.name, cols[1] - 28);
-                        const rowH = Math.max(40, lines.length * 27 + 14);
-                        ensureSpace(rowH, drawActHeader);
-                        const bg = ri % 2 === 1 ? '#f8fafc' : '#ffffff';
-                        let cx = M;
-                        for (let ci = 0; ci < 6; ci++) { drawCellBox(cx, y, cols[ci], rowH, bg); cx += cols[ci]; }
-                        cx = M;
-                        page.ctx.fillStyle = '#64748b'; page.ctx.font = `500 20px ${FONT_FAMILY}`; page.ctx.textAlign = 'center';
-                        page.ctx.fillText(String(r.idx), cx + cols[0] / 2, y + rowH / 2); cx += cols[0];
-                        page.ctx.fillStyle = '#0f172a'; page.ctx.font = `${r.bold ? '700' : '500'} 21px ${FONT_FAMILY}`; page.ctx.textAlign = 'left';
-                        lines.forEach((ln, li) => page.ctx.fillText(ln, cx + 14, y + 21 + li * 27)); cx += cols[1];
-                        page.ctx.fillStyle = '#475569'; page.ctx.font = `400 20px ${FONT_FAMILY}`; page.ctx.textAlign = 'center';
-                        page.ctx.fillText(r.unit, cx + cols[2] / 2, y + rowH / 2); cx += cols[2];
-                        page.ctx.fillStyle = '#0f172a'; page.ctx.font = `600 21px ${FONT_FAMILY}`;
-                        page.ctx.fillText(r.qty, cx + cols[3] / 2, y + rowH / 2); cx += cols[3];
-                        page.ctx.font = `500 21px ${FONT_FAMILY}`; page.ctx.textAlign = 'right';
-                        page.ctx.fillText(r.price, cx + cols[4] - 14, y + rowH / 2); cx += cols[4];
-                        page.ctx.font = `700 21px ${FONT_FAMILY}`;
-                        page.ctx.fillText(r.sum, cx + cols[5] - 14, y + rowH / 2);
-                        y += rowH;
-                    });
-                });
-
-                const leftW = cols[0] + cols[1] + cols[2] + cols[3] + cols[4];
-                ensureSpace(320);
-                if (t.discountRub > 0) {
-                    drawCellBox(M, y, leftW, 42, '#fff1f2');
-                    drawCellBox(M + leftW, y, cols[5], 42, '#fff1f2');
-                    page.ctx.fillStyle = '#be123c'; page.ctx.font = `700 20px ${FONT_FAMILY}`; page.ctx.textAlign = 'right';
-                    page.ctx.fillText('Скидка:', M + leftW - 14, y + 21);
-                    page.ctx.fillText(`−${t.discountRub.toLocaleString('ru-RU')} ₽`, M + CW - 14, y + 21);
-                    y += 42;
-                }
-                drawCellBox(M, y, leftW, 54, '#0f172a', '#0f172a');
-                drawCellBox(M + leftW, y, cols[5], 54, '#0f172a', '#0f172a');
-                page.ctx.fillStyle = '#ffffff'; page.ctx.font = `700 22px ${FONT_FAMILY}`; page.ctx.textAlign = 'right';
-                page.ctx.fillText('ВСЕГО К ОПЛАТЕ ПО АКТУ:', M + leftW - 14, y + 27);
-                page.ctx.fillStyle = '#6ee7b7'; page.ctx.font = `700 25px ${FONT_FAMILY}`;
-                page.ctx.fillText(`${t.finalClient.toLocaleString('ru-RU')} ₽`, M + CW - 14, y + 27);
-                y += 72;
-
-                // Гарантийный талон
-                const gText = `Дата монтажа и запуска: ${today}   |   Гарантийный срок: ${actWarrantyMonths} мес.   Работы выполнены в полном объёме, оборудование проверено во всех режимах в присутствии Заказчика. Претензий к качеству, герметичности и внешнему виду Заказчик не имеет.`;
-                page.ctx.font = `400 19px ${FONT_FAMILY}`;
-                const gLines = wrapCanvasLines(page.ctx, gText, CW - 40);
-                const gH = 44 + gLines.length * 26 + 16;
-                drawCellBox(M, y, CW, gH, '#ecfdf5', '#6ee7b7');
-                page.ctx.fillStyle = '#059669'; page.ctx.fillRect(M, y, 6, gH);
-                page.ctx.fillStyle = '#065f46'; page.ctx.font = `700 18px ${FONT_FAMILY}`; page.ctx.textAlign = 'left';
-                page.ctx.fillText('ГАРАНТИЙНЫЙ ТАЛОН НА МОНТАЖНЫЕ РАБОТЫ', M + 18, y + 24);
-                page.ctx.fillStyle = '#0f172a'; page.ctx.font = `400 19px ${FONT_FAMILY}`;
-                gLines.forEach((ln, li) => page.ctx.fillText(ln, M + 18, y + 52 + li * 26));
-                y += gH + 34;
-
-                // Подписи сторон
-                const sigW = Math.floor(CW / 2) - 24;
-                page.ctx.fillStyle = '#64748b'; page.ctx.font = `700 16px ${FONT_FAMILY}`; page.ctx.textAlign = 'left';
-                page.ctx.fillText('ИСПОЛНИТЕЛЬ:', M, y);
-                page.ctx.fillText('ЗАКАЗЧИК (РАБОТЫ ПРИНЯЛ, ГАРАНТИЮ ПОЛУЧИЛ):', M + sigW + 48, y);
-                y += 44;
-                page.ctx.strokeStyle = '#0f172a'; page.ctx.lineWidth = 2;
-                page.ctx.beginPath();
-                page.ctx.moveTo(M, y); page.ctx.lineTo(M + sigW, y);
-                page.ctx.moveTo(M + sigW + 48, y); page.ctx.lineTo(M + CW, y);
-                page.ctx.stroke();
-                page.ctx.fillStyle = '#0f172a'; page.ctx.font = `500 19px ${FONT_FAMILY}`;
-                page.ctx.fillText('________________ / ________________', M, y - 16);
-                page.ctx.fillText(`________________ / ${client || '________________'}`, M + sigW + 48, y - 16);
             } else {
                 const t = computeCurrentTotals();
                 const address = document.getElementById('objAddress').value.trim();
@@ -3397,7 +3112,6 @@
         async function saveDirectPdfFile(docType = 'estimate') {
             syncUIToActiveUnit();
             const isPriceList = docType === 'pricelist';
-            const isAct = docType === 'act';
             const rawAddr = document.getElementById('objAddress').value.trim() || (isPriceList ? 'Прайс_клиенту' : (isAct ? 'Акт_работ' : 'Смета'));
             const cleanAddr = rawAddr.replace(/[^a-zA-Zа-яА-Я0-9_-]/g, '_');
             const pdfFileName = isPriceList ? `Прайс_монтаж_${cleanAddr}.pdf` : (isAct ? `Акт_и_гарантия_${cleanAddr}.pdf` : `Смета_${cleanAddr}.pdf`);
@@ -3535,28 +3249,6 @@
 
             if (mode === 'draft') {
                 container.innerHTML = `<div class="bg-white text-slate-900 sm:rounded-xl sm:p-8 sm:shadow-2xl max-w-3xl mx-auto">${generateDocumentHtml()}</div>`;
-            } else if (mode === 'act') {
-                container.innerHTML = `
-                    <div class="max-w-3xl mx-auto space-y-4">
-                        <div class="bg-slate-900 p-3 sm:p-4 rounded-xl border border-sky-500/30 flex flex-wrap items-center justify-between gap-3 text-white">
-                            <div>
-                                <div class="font-extrabold text-sm text-sky-300">📝 Акт выполненных работ и гарантийный талон</div>
-                                <div class="text-xs text-slate-300">Переключатель «🏢 Реквизиты ИП» сверху меняет формат: ИП Крюков А.С. или Физ. лицо</div>
-                            </div>
-                            <div class="flex flex-wrap items-center gap-2">
-                                <label class="text-xs text-slate-300 flex items-center gap-1.5">
-                                    <span>Гарантия:</span>
-                                    <select onchange="setActWarrantyMonths(this.value)" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs font-bold text-emerald-300">
-                                        <option value="12" ${actWarrantyMonths === 12 ? 'selected' : ''}>12 мес.</option>
-                                        <option value="24" ${actWarrantyMonths === 24 ? 'selected' : ''}>24 мес.</option>
-                                        <option value="36" ${actWarrantyMonths === 36 ? 'selected' : ''}>36 мес.</option>
-                                    </select>
-                                </label>
-                                <button onclick="saveDirectPdfFile('act')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl transition shadow">📄 Скачать PDF</button>
-                            </div>
-                        </div>
-                        <div class="bg-white text-slate-900 sm:rounded-xl p-4 sm:p-8 sm:shadow-2xl">${generateActHtml()}</div>
-                    </div>`;
             } else if (mode === 'pricelist') {
                 container.innerHTML = `
                     <div class="max-w-3xl mx-auto space-y-4">
@@ -3580,11 +3272,6 @@
         }
 
         function copyFromPreview() {
-            if (currentPreviewMode === 'act') {
-                if (navigator.clipboard) navigator.clipboard.writeText(buildActText());
-                showToast('Текст акта и гарантии скопирован!');
-                return;
-            }
             if (currentPreviewMode === 'pricelist') {
                 if (navigator.clipboard) navigator.clipboard.writeText(buildClientPriceListText());
                 showToast('Текст прайс-листа скопирован!');
@@ -3603,7 +3290,7 @@
             syncUIToActiveUnit();
             const printEl = document.getElementById('printArea');
             if (!printEl) return;
-            printEl.innerHTML = docType === 'pricelist' ? generateClientPriceListHtml() : (docType === 'act' ? generateActHtml() : generateDocumentHtml());
+            printEl.innerHTML = docType === 'pricelist' ? generateClientPriceListHtml() : generateDocumentHtml();
             printEl.classList.remove('hidden');
             const oldTitle = document.title;
             document.title = ' ';
