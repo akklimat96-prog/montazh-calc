@@ -510,7 +510,7 @@
                             </div>
                             <div class="sm:col-span-2">
                                 <label class="block text-xs font-bold text-cyan-400 mb-1.5 whitespace-nowrap">📏 3. Длина (м)</label>
-                                <input type="number" id="presetLength" value="3.5" min="0" step="0.5" onchange="onUnitMetaChange()" class="pro-input w-full h-11 rounded-xl px-2.5 text-sm font-extrabold text-center">
+                                <input type="number" id="presetLength" value="3" min="0" step="0.5" onchange="onUnitMetaChange()" class="pro-input w-full h-11 rounded-xl px-2.5 text-sm font-extrabold text-center">
                             </div>
                             <div class="sm:col-span-4">
                                 <label class="block text-xs font-bold text-cyan-400 mb-1.5 whitespace-nowrap">🧱 4. Бурение стены</label>
@@ -1387,7 +1387,7 @@
                 mult: '1.0',
                 pipeSpec: '1/4_3/8',
                 routeMult: 1.0,
-                presetLength: 3.5,
+                presetLength: 3,
                 presetWall: 'w_hole_brick',
                 eqName: '', eqCost: 0, eqRetail: 0, quantities: defaultQuantities
             };
@@ -1560,7 +1560,7 @@
                 '🔒 ЗАЩИТА ПРАЙСА ПРИ СБРОСЕ:\n\n' +
                 'Введите цифру нужного действия:\n' +
                 '1 — Вернуть МОИ СОХРАНЁННЫЕ ЦЕНЫ (Эталон) и очистить текущую смету\n' +
-                '2 — Полный сброс к исходным базовым ценам Екб (Master PRO)\n\n' +
+                '2 — Полный сброс к исходным базовым ценам\n\n' +
                 'Нажмите «Отмена», если нажали случайно:',
                 '1'
             );
@@ -1609,7 +1609,7 @@
             u.pipeSpec = pipeEl ? pipeEl.value : '1/4_3/8';
             u.routePrice = PIPE_ROUTE_PRICES[u.pipeSpec] || 600;
             u.routeMult = PIPE_ROUTE_MULTS[u.pipeSpec] || 1.0;
-            u.presetLength = parseFloat(document.getElementById('presetLength').value) || 3.5;
+            u.presetLength = parseFloat(document.getElementById('presetLength').value) || 3;
             u.presetWall = document.getElementById('presetWall').value || 'w_hole_brick';
             u.eqName = document.getElementById('eqName').value || '';
             u.eqCost = parseFloat(document.getElementById('eqCost').value) || 0;
@@ -1624,7 +1624,7 @@
             const pipeEl = document.getElementById('pipeSpecSelect');
             if (pipeEl) pipeEl.value = u.pipeSpec || '1/4_3/8';
 
-            document.getElementById('presetLength').value = u.presetLength !== undefined ? u.presetLength : 3.5;
+            document.getElementById('presetLength').value = u.presetLength !== undefined ? u.presetLength : 3;
             document.getElementById('presetWall').value = u.presetWall || 'w_hole_brick';
             document.getElementById('eqName').value = u.eqName || '';
             document.getElementById('eqCost').value = u.eqCost || 0;
@@ -2068,7 +2068,7 @@
         }
 
         function applyPreset(addMode = false) {
-            const len = parseFloat(document.getElementById('presetLength').value) || 3.5;
+            const len = parseFloat(document.getElementById('presetLength').value) || 3;
             const unitMult = parseFloat(document.getElementById('modelMultiplier').value) || 1.0;
             const pipesCode = document.getElementById('pipeSpecSelect').value || '1/4_3/8';
             const wallId = document.getElementById('presetWall').value;
@@ -2082,14 +2082,14 @@
 
             applyPipeSpecQuantities(pipesCode, len, unitMult, setQ);
 
-            setQ('m_cab_5_15', len + 0.5); setQ('m_cab_3_075', 2); setQ('m_drain_16', Math.max(1, len - 0.5));
+            setQ('m_cab_5_15', len + 1); setQ('m_drain_16', Math.max(1, len - 0.5));
             setQ('m_dowel_6_40', 10); setQ('m_dowel_10_120', 4); setQ('m_bolt', 4); setQ('m_tape', 1);
-            setQ('m_kk_74_55', 0.5); setQ('m_kk_16_16', 2); setQ('m_plug', 1);
+            setQ('m_kk_74_55', 0.5);
             saveState(); renderAll(); showToast(addMode ? 'Трасса приплюсована!' : `Пресет заполнен (Блок ×${unitMult}, Труба ${pipesCode.replace('_','+')})!`);
         }
 
         function applyStage1Preset() {
-            const len = parseFloat(document.getElementById('presetLength').value) || 3.5;
+            const len = parseFloat(document.getElementById('presetLength').value) || 3;
             const unitMult = parseFloat(document.getElementById('modelMultiplier').value) || 1.0;
             const pipesCode = document.getElementById('pipeSpecSelect').value || '1/4_3/8';
             const wallId = document.getElementById('presetWall').value;
