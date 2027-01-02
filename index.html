@@ -3974,11 +3974,29 @@
         }
         async function editDisplayName() {
             if (!currentUserId) { openProfileModal(false); return; }
+            const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+            let lastChange = 0;
+            try { lastChange = parseInt(localStorage.getItem('installer_name_changed_at_' + currentUserId) || '0', 10) || 0; } catch (e) {}
+            if (typeof db !== 'undefined' && db) {
+                try {
+                    const myDoc = await db.collection('installers').doc(currentUserId).get();
+                    if (myDoc.exists) {
+                        const cloudTs = parseInt((myDoc.data() || {}).displayNameChangedAt || '0', 10) || 0;
+                        if (cloudTs > lastChange) lastChange = cloudTs;
+                    }
+                } catch (e) {}
+            }
+            if (lastChange && (Date.now() - lastChange) < thirtyDaysMs) {
+                const daysLeft = Math.ceil((thirtyDaysMs - (Date.now() - lastChange)) / (24 * 60 * 60 * 1000));
+                showToast(`Ник можно менять раз в 30 дней. Осталось дней: ${daysLeft}`);
+                return;
+            }
             const cur = getChatSenderName();
-            const next = prompt('Введите новое отображаемое имя (ник в чате и списке профилей):', cur);
+            const next = prompt('Введите новое отображаемое имя (ник в чате и списке профилей). Менять можно раз в 30 дней:', cur);
             if (next === null) return;
             const trimmed = next.trim();
             if (!trimmed) { showToast('Имя не может быть пустым'); return; }
+            if (trimmed === cur) return;
             if (trimmed.toLowerCase() === 'алексей') {
                 showToast('Этот ник зарезервирован, выберите другое имя');
                 return;
@@ -4003,7 +4021,12 @@
                     }
                 } catch (e) {}
             }
+            const nowTs = Date.now();
             try { localStorage.setItem('installer_display_name_' + currentUserId, trimmed); } catch (e) {}
+            try { localStorage.setItem('installer_name_changed_at_' + currentUserId, String(nowTs)); } catch (e) {}
+            if (typeof db !== 'undefined' && db) {
+                try { db.collection('installers').doc(currentUserId).set({ displayName: trimmed, displayNameChangedAt: nowTs }, { merge: true }).catch(() => {}); } catch (e) {}
+            }
             const badge = document.getElementById('currentProfileBadge');
             if (badge) badge.innerText = trimmed;
             if (typeof sendInstallerPresence === 'function') sendInstallerPresence();
