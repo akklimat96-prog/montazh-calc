@@ -979,7 +979,7 @@
         const DEFAULT_ITEMS = [
             { id: 'w_in_unit', cat: 'work', isUnitWork: true, name: 'Монтаж внутреннего блока', unit: 'шт', zakup: 0, rashodka: 0, retail: 3000, qty: 1 },
             { id: 'w_out_unit', cat: 'work', isUnitWork: true, name: 'Монтаж наружного блока', unit: 'шт', zakup: 0, rashodka: 0, retail: 3000, qty: 1 },
-            { id: 'w_route', cat: 'work', isRouteWork: true, name: 'Монтаж фреоновой трассы', unit: 'м', zakup: 0, rashodka: 0, retail: 600, qty: 3.5 },
+            { id: 'w_route', cat: 'work', isRouteWork: true, name: 'Монтаж фреоновой трассы', unit: 'м', zakup: 0, rashodka: 0, retail: 600, qty: 3 },
             { id: 'w_stage2_call', cat: 'work', isUnitWork: true, name: 'Выезд на 2-й этап (навеска в/б и пусконаладка)', unit: 'шт', zakup: 0, rashodka: 0, retail: 3500, qty: 0 },
             { id: 'w_press_n2', cat: 'work', name: 'Опрессовка трассы азотом', unit: 'шт', zakup: 0, rashodka: 0, retail: 2500, qty: 0 },
             { id: 'w_drain', cat: 'work', name: 'Монтаж дренажного шланга', unit: 'м', zakup: 0, rashodka: 0, retail: 150, qty: 0 },
@@ -1027,21 +1027,21 @@
             { id: 'w_to_ind_roof', cat: 'work', isTo: true, name: 'ТО: Руфтоп / Прецизионный кондиционер (пром)', unit: 'шт', zakup: 0, rashodka: 0, retail: 9000, qty: 0 },
 
             // 1. Медная труба (Рефо24 / Маркон-Холод / Русклимат Екб)
-            { id: 'm_pipe_1_4', cat: 'mat', name: 'Труба медная 1/4', unit: 'м', zakup: 190, rashodka: 220, retail: 240, qty: 3.5 },
-            { id: 'm_pipe_3_8', cat: 'mat', name: 'Труба медная 3/8', unit: 'м', zakup: 290, rashodka: 330, retail: 360, qty: 3.5 },
+            { id: 'm_pipe_1_4', cat: 'mat', name: 'Труба медная 1/4', unit: 'м', zakup: 190, rashodka: 220, retail: 240, qty: 3 },
+            { id: 'm_pipe_3_8', cat: 'mat', name: 'Труба медная 3/8', unit: 'м', zakup: 290, rashodka: 330, retail: 360, qty: 3 },
             { id: 'm_pipe_1_2', cat: 'mat', name: 'Труба медная 1/2', unit: 'м', zakup: 410, rashodka: 470, retail: 510, qty: 0 },
             { id: 'm_pipe_5_8', cat: 'mat', name: 'Труба медная 5/8', unit: 'м', zakup: 620, rashodka: 710, retail: 760, qty: 0 },
             { id: 'm_pipe_3_4', cat: 'mat', name: 'Труба медная 3/4', unit: 'м', zakup: 820, rashodka: 940, retail: 1000, qty: 0 },
 
             // 2. Флекс K-Flex ST / Energoflex (Рефо24 / Северснаб Екб)
-            { id: 'm_flex_1_4', cat: 'mat', name: 'Флекс (утеплитель) 1/4', unit: 'м', zakup: 28, rashodka: 32, retail: 40, qty: 3.5 },
-            { id: 'm_flex_3_8', cat: 'mat', name: 'Флекс (утеплитель) 3/8', unit: 'м', zakup: 36, rashodka: 41, retail: 50, qty: 3.5 },
+            { id: 'm_flex_1_4', cat: 'mat', name: 'Флекс (утеплитель) 1/4', unit: 'м', zakup: 28, rashodka: 32, retail: 40, qty: 3 },
+            { id: 'm_flex_3_8', cat: 'mat', name: 'Флекс (утеплитель) 3/8', unit: 'м', zakup: 36, rashodka: 41, retail: 50, qty: 3 },
             { id: 'm_flex_1_2', cat: 'mat', name: 'Флекс (утеплитель) 1/2', unit: 'м', zakup: 44, rashodka: 51, retail: 60, qty: 0 },
             { id: 'm_flex_5_8', cat: 'mat', name: 'Флекс (утеплитель) 5/8', unit: 'м', zakup: 56, rashodka: 64, retail: 70, qty: 0 },
             { id: 'm_flex_3_4', cat: 'mat', name: 'Флекс (утеплитель) 3/4', unit: 'м', zakup: 68, rashodka: 78, retail: 90, qty: 0 },
 
             // 3. Кабель ГОСТ (ЭТМ / Лемана ПРО Екб)
-            { id: 'm_cab_3_075', cat: 'mat', name: 'Кабель ПВС 3×0,75', unit: 'м', zakup: 55, rashodka: 65, retail: 70, qty: 2 },
+            { id: 'm_cab_3_075', cat: 'mat', name: 'Кабель ПВС 3×0,75', unit: 'м', zakup: 55, rashodka: 65, retail: 70, qty: 0 },
             { id: 'm_cab_5_075', cat: 'mat', name: 'Кабель ПВС 5×0,75', unit: 'м', zakup: 80, rashodka: 95, retail: 100, qty: 0 },
             { id: 'm_cab_3_15', cat: 'mat', name: 'Кабель ВВГнГ 3×1,5', unit: 'м', zakup: 95, rashodka: 110, retail: 120, qty: 0 },
             { id: 'm_cab_5_15', cat: 'mat', name: 'Кабель ВВГнГ 5×1,5', unit: 'м', zakup: 155, rashodka: 180, retail: 200, qty: 4 },
@@ -1057,7 +1057,7 @@
             { id: 'm_kk_conn', cat: 'mat', name: 'Соединитель Арк 74×55', unit: 'шт', zakup: 95, rashodka: 120, retail: 130, qty: 0 },
             { id: 'm_kk_cap', cat: 'mat', name: 'Заглушка Арк 74×55', unit: 'шт', zakup: 95, rashodka: 120, retail: 130, qty: 0 },
             { id: 'm_kk_25_25', cat: 'mat', name: 'Кабель-канал 25×25', unit: 'м', zakup: 60, rashodka: 70, retail: 80, qty: 0 },
-            { id: 'm_kk_16_16', cat: 'mat', name: 'Кабель-канал 16×16', unit: 'м', zakup: 38, rashodka: 45, retail: 50, qty: 2 },
+            { id: 'm_kk_16_16', cat: 'mat', name: 'Кабель-канал 16×16', unit: 'м', zakup: 38, rashodka: 45, retail: 50, qty: 0 },
 
             // 5. Кронштейны и подставки
             { id: 'm_brack_41_45', cat: 'mat', name: 'Кронштейны 41×45', unit: 'компл', zakup: 320, rashodka: 460, retail: 640, qty: 1 },
@@ -1074,7 +1074,7 @@
             { id: 'm_stud_m8', cat: 'mat', name: 'Шпилька М8', unit: 'м', zakup: 95, rashodka: 140, retail: 190, qty: 0 },
             { id: 'm_collet', cat: 'mat', name: 'Цанга М8', unit: 'шт', zakup: 10, rashodka: 15, retail: 20, qty: 0 },
             { id: 'm_wago', cat: 'mat', name: 'Клемма Wago', unit: 'шт', zakup: 30, rashodka: 38, retail: 40, qty: 0 },
-            { id: 'm_plug', cat: 'mat', name: 'Вилка электрическая', unit: 'шт', zakup: 95, rashodka: 120, retail: 140, qty: 1 },
+            { id: 'm_plug', cat: 'mat', name: 'Вилка электрическая', unit: 'шт', zakup: 95, rashodka: 120, retail: 140, qty: 0 },
             { id: 'm_perf', cat: 'mat', name: 'Перфолента', unit: 'уп', zakup: 220, rashodka: 275, retail: 330, qty: 0 },
             { id: 'm_breaker', cat: 'mat', name: 'Автомат защиты', unit: 'шт', zakup: 310, rashodka: 365, retail: 420, qty: 0 },
             { id: 'm_freon', cat: 'mat', name: 'Фреон R22, R410A, R32', unit: 'г', zakup: 3.5, rashodka: 4.5, retail: 10, qty: 0 },
@@ -2082,7 +2082,7 @@
 
             applyPipeSpecQuantities(pipesCode, len, unitMult, setQ);
 
-            setQ('m_cab_5_15', len + 1); setQ('m_drain_16', Math.max(1, len - 0.5));
+            setQ('m_cab_5_15', len + 1); setQ('m_drain_16', Math.max(1, len));
             setQ('m_dowel_6_40', 10); setQ('m_dowel_10_120', 4); setQ('m_bolt', 4); setQ('m_tape', 1);
             setQ('m_kk_74_55', 0.5);
             saveState(); renderAll(); showToast(addMode ? 'Трасса приплюсована!' : `Пресет заполнен (Блок ×${unitMult}, Труба ${pipesCode.replace('_','+')})!`);
@@ -2105,7 +2105,7 @@
 
             applyPipeSpecQuantities(pipesCode, len, unitMult, setQ);
 
-            setQ('m_cab_5_15', len + 0.5);
+            setQ('m_cab_5_15', len + 1);
             setQ('m_drain_16', Math.max(1, len));
             setQ('m_dowel_6_40', 10);
             setQ('m_dowel_10_120', 4);
