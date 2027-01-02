@@ -352,10 +352,12 @@
                     <div class="text-center text-xs text-slate-500 py-8">Подключение к чату...</div>
                 </div>
                 <div id="chatEmojiPanel" class="hidden px-3 py-2 bg-slate-900 border-t border-slate-800 flex flex-wrap gap-1.5 max-h-28 overflow-y-auto"></div>
-                <form onsubmit="sendChatMessage(event)" class="p-3 bg-slate-950 border-t border-slate-800 flex gap-2">
+                <form onsubmit="sendChatMessage(event)" class="p-3 bg-slate-950 border-t border-slate-800 flex items-center gap-2">
                     <button type="button" onclick="toggleChatEmojiPanel()" class="bg-slate-800 hover:bg-slate-700 text-lg px-2.5 py-2 rounded-xl border border-slate-700 transition shrink-0" title="Смайлики">❄️</button>
-                    <input id="chatInput" type="text" maxlength="500" placeholder="Напишите сообщение..." class="pro-input flex-1 rounded-xl px-3 py-2 text-xs sm:text-sm" autocomplete="off">
-                    <button type="submit" id="chatSendBtn" class="bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl transition shrink-0">Отправить</button>
+                    <input id="chatInput" type="text" maxlength="500" placeholder="Напишите сообщение..." class="pro-input flex-1 min-w-0 rounded-xl px-3 py-2 text-xs sm:text-sm" autocomplete="off">
+                    <button type="submit" id="chatSendBtn" class="bg-sky-600 hover:bg-sky-500 text-white p-2.5 rounded-xl transition shrink-0 flex items-center justify-center" title="Отправить">
+                        <svg viewBox="0 0 24 24" class="w-5 h-5 fill-current"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                    </button>
                 </form>
             </div>
         </div>
