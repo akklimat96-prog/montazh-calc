@@ -335,6 +335,10 @@
                     </button>
                     <button onclick="openChatModal()" class="text-xs sm:text-sm px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold transition flex items-center gap-1.5 shadow-lg shadow-sky-600/20" title="Общий чат мастеров">
                         <span>💬 Чат</span>
+                        <span class="inline-flex items-center gap-1 bg-emerald-950/80 text-emerald-300 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold leading-none border border-emerald-500/30" title="Сейчас онлайн">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_5px_#34d399]"></span>
+                            <span id="onlineInstallersCount">0</span>
+                        </span>
                         <span id="chatUnreadBadge" class="hidden bg-rose-500 text-white px-1.5 py-0.5 rounded-full text-[10px] font-extrabold leading-none">0</span>
                     </button>
                     <button onclick="openFeedbackModal()" class="text-xs sm:text-sm px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold border border-amber-500/30 transition flex items-center gap-1.5" title="Жалобы, ошибки и предложения">
@@ -356,10 +360,12 @@
                         <div class="text-[11px] text-slate-400">Обмен опытом и советами • последние 80 сообщений</div>
                     </div>
                     <div class="flex items-center gap-2">
+                        <button type="button" onclick="document.getElementById('chatUsersBar')?.classList.toggle('hidden')" class="text-xs px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30" title="Показать/скрыть список участников">👥</button>
                         <button type="button" id="chatSoundToggle" onclick="toggleChatSound()" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" title="Звук новых сообщений">🔔 Звук</button>
                         <button type="button" onclick="closeChatModal()" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
                     </div>
                 </div>
+                <div id="chatUsersBar" class="hidden px-3 py-2 bg-slate-900/90 border-b border-slate-800 flex flex-wrap gap-1.5 text-[11px] max-h-24 overflow-y-auto"></div>
                 <div id="chatMessagesBox" class="flex-1 overflow-y-auto p-3 space-y-2 min-h-[260px] bg-slate-950/60">
                     <div class="text-center text-xs text-slate-500 py-8">Подключение к чату...</div>
                 </div>
@@ -4222,12 +4228,41 @@
             } catch (e) {}
         }
 
+        let onlineCounterUnsub = null;
+        function startOnlineCounterListener() {
+            if (onlineCounterUnsub || typeof db === 'undefined' || !db) return;
+            const cntEl = document.getElementById('onlineInstallersCount');
+            if (!cntEl) return;
+            try {
+                onlineCounterUnsub = db.collection('installers').onSnapshot(snap => {
+                    const now = Date.now();
+                    const docs = [];
+                    let online = 0;
+                    snap.forEach(d => {
+                        const data = d.data() || {};
+                        docs.push({ id: d.id, ...data });
+                        if (data.lastSeen && (now - data.lastSeen) < 180000) online++;
+                    });
+                    cntEl.innerText = String(online);
+                    const chatUsers = document.getElementById('chatUsersBar');
+                    if (chatUsers) {
+                        const onlineDocs = docs.filter(p => p.lastSeen && (now - p.lastSeen) < 180000).sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
+                        chatUsers.innerHTML = onlineDocs.length ? onlineDocs.map(p => {
+                            const nm = p.displayName || p.userId || p.id;
+                            return `<span class="inline-flex items-center gap-1 bg-slate-800 border border-emerald-500/30 rounded-full px-2 py-0.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_5px_#34d399]"></span><span style="color:${getNickColor(nm)};font-weight:700;">${escapeChatHtml(nm)}</span></span>`;
+                        }).join('') : '<span class="text-slate-500">Сейчас никого нет онлайн</span>';
+                    }
+                }, () => {});
+            } catch (e) {}
+        }
+
         window.onload = function () {
             loadState();
             setTimeout(() => {
                 startChatListener();
                 sendInstallerPresence();
                 watchMyProfileDeletion();
+                startOnlineCounterListener();
                 checkAppVersion();
             }, 1200);
             setInterval(sendInstallerPresence, 60000);
