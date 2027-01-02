@@ -307,12 +307,68 @@
                     <button onclick="toggleEditPrices()" id="btnEditPrices" class="text-xs sm:text-sm px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-medium border border-slate-600 transition flex items-center gap-1.5">
                         <span>✏️ Прайс</span>
                     </button>
+                    <button onclick="openChatModal()" class="text-xs sm:text-sm px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold transition flex items-center gap-1.5 shadow-lg shadow-sky-600/20" title="Общий чат мастеров">
+                        <span>💬 Чат</span>
+                        <span id="chatUnreadBadge" class="hidden bg-rose-500 text-white px-1.5 py-0.5 rounded-full text-[10px] font-extrabold leading-none">0</span>
+                    </button>
+                    <button onclick="openFeedbackModal()" class="text-xs sm:text-sm px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold border border-amber-500/30 transition flex items-center gap-1.5" title="Жалобы, ошибки и предложения">
+                        <span>💡 Отзыв</span>
+                    </button>
                     <button onclick="resetDefaultPrices()" class="text-xs px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-rose-950 text-slate-300 hover:text-rose-200 border border-slate-700 transition" title="Вернуть сохранённый эталон или очистить смету">
                         🔄 Сброс
                     </button>
                 </div>
             </div>
         </header>
+
+        <!-- Модальное окно: Общий чат мастеров -->
+        <div id="chatModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3">
+            <div class="w-full max-w-lg bg-slate-900 border border-sky-500/40 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+                <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="text-sm font-extrabold text-white flex items-center gap-2">💬 Чат мастеров</div>
+                        <div class="text-[11px] text-slate-400">Обмен опытом и советами • последние 80 сообщений</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="chatSoundToggle" onclick="toggleChatSound()" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" title="Звук новых сообщений">🔔 Звук</button>
+                        <button type="button" onclick="closeChatModal()" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
+                    </div>
+                </div>
+                <div id="chatMessagesBox" class="flex-1 overflow-y-auto p-3 space-y-2 min-h-[260px] bg-slate-950/60">
+                    <div class="text-center text-xs text-slate-500 py-8">Подключение к чату...</div>
+                </div>
+                <div id="chatEmojiPanel" class="hidden px-3 py-2 bg-slate-900 border-t border-slate-800 flex flex-wrap gap-1.5 max-h-28 overflow-y-auto"></div>
+                <form onsubmit="sendChatMessage(event)" class="p-3 bg-slate-950 border-t border-slate-800 flex gap-2">
+                    <button type="button" onclick="toggleChatEmojiPanel()" class="bg-slate-800 hover:bg-slate-700 text-lg px-2.5 py-2 rounded-xl border border-slate-700 transition shrink-0" title="Смайлики">❄️</button>
+                    <input id="chatInput" type="text" maxlength="500" placeholder="Напишите сообщение..." class="pro-input flex-1 rounded-xl px-3 py-2 text-xs sm:text-sm" autocomplete="off">
+                    <button type="submit" id="chatSendBtn" class="bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl transition shrink-0">Отправить</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Модальное окно: Жалобы и предложения -->
+        <div id="feedbackModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3">
+            <div class="w-full max-w-md bg-slate-900 border border-amber-500/40 rounded-2xl shadow-2xl overflow-hidden">
+                <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+                    <div class="text-sm font-extrabold text-amber-300">💡 Жалобы и предложения</div>
+                    <button type="button" onclick="closeFeedbackModal()" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
+                </div>
+                <form onsubmit="submitFeedback(event)" class="p-4 space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Тип обращения</label>
+                        <select id="feedbackCategory" class="pro-input w-full rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold">
+                            <option value="idea">💡 Предложение / идея</option>
+                            <option value="bug">🐞 Ошибка / жалоба</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Сообщение</label>
+                        <textarea id="feedbackText" rows="4" maxlength="1000" required placeholder="Опишите проблему или идею..." class="pro-input w-full rounded-xl p-3 text-xs sm:text-sm resize-none"></textarea>
+                    </div>
+                    <button type="submit" id="feedbackSendBtn" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm py-2.5 rounded-xl transition">Отправить</button>
+                </form>
+            </div>
+        </div>
         <main class="max-w-7xl mx-auto px-3 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div class="lg:col-span-8 space-y-6">
                 
@@ -563,8 +619,19 @@
                     </div>
                 </div>
 
-                <!-- 3. КАТАЛОГ РАБОТ, ТО И МАТЕРИАЛОВ (БЕЗ СТОЛБИКА «РАСХОДКА») -->
+                <!-- 3. КАТАЛОГ РАБОТ, ТО И МАТЕРИАЛОВ (СВОРАЧИВАЕМЫЙ АККОРДЕОН) -->
                 <div class="pro-card rounded-2xl overflow-hidden">
+                    <button type="button" onclick="toggleCatalogPanel()" class="w-full bg-gradient-to-r from-slate-900 via-[#0a1b2e] to-emerald-950/60 hover:from-slate-800 hover:to-emerald-900/60 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2 transition text-left">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-sm">🛠️</span>
+                            <h2 id="catalogToggleTitle" class="font-bold text-sm sm:text-base text-white">Работы и материалы (раскрыть)</h2>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span id="catalogTotalBadge" class="text-xs font-extrabold text-emerald-300 bg-slate-950/80 border border-emerald-500/30 px-2.5 py-1 rounded-lg">0 ₽</span>
+                            <span id="catalogChevron" class="text-cyan-300 font-bold text-sm transition-transform">▾</span>
+                        </div>
+                    </button>
+                    <div id="catalogPanelBody" class="hidden border-t border-cyan-500/20">
                     <div class="bg-gradient-to-r from-slate-900 via-[#0a1b2e] to-slate-950 px-4 sm:px-5 py-3.5 border-b border-cyan-500/20 flex flex-wrap items-center justify-between gap-3">
                         <div class="flex flex-wrap rounded-xl bg-slate-950 p-1 border border-slate-800 gap-1">
                             <button onclick="setTab('all')" id="tab_all" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-emerald-600 text-white transition">Все</button>
@@ -613,6 +680,7 @@
                             </thead>
                             <tbody id="catalogBody" class="divide-y divide-slate-800/80"></tbody>
                         </table>
+                    </div>
                     </div>
                 </div>
             </div>
@@ -1107,9 +1175,20 @@
         function submitProfileLogin() {
             const inp = document.getElementById('profileLoginInput');
             const err = document.getElementById('profileLoginError');
-            const uid = normalizeUserId(inp ? inp.value : '');
+            const rawName = (inp ? inp.value : '').trim();
+            if (rawName.toLowerCase() === 'алексей') {
+                if (err) err.innerText = 'Этот ник зарезервирован, выберите другое имя';
+                showToast('Этот ник зарезервирован, выберите другое имя');
+                return;
+            }
+            const uid = normalizeUserId(rawName);
             if (!uid) {
                 if (err) err.innerText = 'Пожалуйста, введите логин или имя';
+                return;
+            }
+            if (uid.toLowerCase() === 'алексей') {
+                if (err) err.innerText = 'Этот ник зарезервирован, выберите другое имя';
+                showToast('Этот ник зарезервирован, выберите другое имя');
                 return;
             }
             currentUserId = uid;
@@ -2153,6 +2232,8 @@
 
         function calculateTotals() {
             const t = computeCurrentTotals();
+            updateCatalogHeaderSummary();
+            if (typeof renderMultiSplitTotalsOnly === 'function') renderMultiSplitTotalsOnly();
             const uBadge = document.getElementById('coefUnitBadge');
             const rBadge = document.getElementById('coefRouteBadge');
             if (uBadge) uBadge.innerText = `×${t.mult}`;
@@ -3250,6 +3331,43 @@
         }
 
             const LOCAL_MULTISPLIT_KEY = 'installer_multisplit_v27';
+            let isCatalogExpanded = false;
+
+            function toggleCatalogPanel() {
+                isCatalogExpanded = !isCatalogExpanded;
+                const body = document.getElementById('catalogPanelBody');
+                const chev = document.getElementById('catalogChevron');
+                if (body) body.classList.toggle('hidden', !isCatalogExpanded);
+                if (chev) chev.innerText = isCatalogExpanded ? '▴' : '▾';
+                updateCatalogHeaderSummary();
+            }
+
+            function updateCatalogHeaderSummary() {
+                const titleEl = document.getElementById('catalogToggleTitle');
+                const badgeEl = document.getElementById('catalogTotalBadge');
+                if (!titleEl && !badgeEl) return;
+                const u = (typeof units !== 'undefined' && units[activeUnitIndex]) ? units[activeUnitIndex] : null;
+                let count = 0, sum = 0;
+                if (u && Array.isArray(items)) {
+                    const mult = parseFloat(u.mult) || 1.0;
+                    const pipeSpec = u.pipeSpec || '1/4_3/8';
+                    items.forEach(item => {
+                        const q = (u.quantities && u.quantities[item.id]) ? u.quantities[item.id] : 0;
+                        if (q > 0) {
+                            count++;
+                            sum += round10(getItemEffectiveUnitPrice(item, mult, pipeSpec) * q);
+                        }
+                    });
+                }
+                sum = round10(sum);
+                if (titleEl) {
+                    titleEl.innerText = count > 0
+                        ? `Работы и материалы: выбрано ${count} поз.`
+                        : (isCatalogExpanded ? 'Работы и материалы' : 'Работы и материалы (раскрыть)');
+                }
+                if (badgeEl) badgeEl.innerText = `${sum.toLocaleString('ru-RU')} ₽`;
+            }
+
             let isUnitParamsExpanded = false;
             let multiSplitOutdoor = [];
             let multiSplitIndoor = [];
@@ -3307,7 +3425,7 @@
                 if (outCount > 0 || inCount > 0) {
                     titleEl.innerText = `Мульти-сплит: ${outCount} наруж. / ${inCount} внутр.`;
                 } else {
-                    titleEl.innerText = isMultiSplitExpanded ? 'Мульти-сплит система' : '+ Мульти-сплит система (раскрыть)';
+                    titleEl.innerText = 'Мульти-сплит: не добавлено';
                 }
             }
 
@@ -3691,7 +3809,231 @@
             setTimeout(() => t.classList.add('translate-y-24', 'opacity-0'), 2800);
         }
 
-        window.onload = loadState;
+        // ===== ОБЩИЙ ЧАТ МАСТЕРОВ И ОБРАТНАЯ СВЯЗЬ =====
+        const CHAT_LAST_READ_KEY = 'installer_chat_last_read_v1';
+        const CHAT_SOUND_KEY = 'installer_chat_sound_v1';
+        let chatUnsub = null;
+        let chatUnreadCount = 0;
+        let chatLastMsgTime = 0;
+        let chatLastSentAt = 0;
+        let chatSoundEnabled = true;
+        try { chatSoundEnabled = localStorage.getItem(CHAT_SOUND_KEY) !== '0'; } catch (e) {}
+
+        function updateChatSoundBtn() {
+            const btn = document.getElementById('chatSoundToggle');
+            if (btn) btn.innerText = chatSoundEnabled ? '🔔 Звук' : '🔕 Без звука';
+        }
+        function toggleChatSound() {
+            chatSoundEnabled = !chatSoundEnabled;
+            try { localStorage.setItem(CHAT_SOUND_KEY, chatSoundEnabled ? '1' : '0'); } catch (e) {}
+            updateChatSoundBtn();
+        }
+        function playChatBeep() {
+            if (!chatSoundEnabled) return;
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine'; osc.frequency.value = 660;
+                gain.gain.value = 0.05;
+                osc.connect(gain); gain.connect(ctx.destination);
+                osc.start(); osc.stop(ctx.currentTime + 0.12);
+            } catch (e) {}
+        }
+        function updateChatUnreadBadge(cnt) {
+            chatUnreadCount = Math.max(0, cnt || 0);
+            const b = document.getElementById('chatUnreadBadge');
+            if (b) {
+                b.innerText = chatUnreadCount > 99 ? '99+' : String(chatUnreadCount);
+                b.classList.toggle('hidden', chatUnreadCount === 0);
+            }
+            const baseTitle = document.title.replace(/^\(\d+\)\s*/, '');
+            document.title = chatUnreadCount > 0 ? `(${chatUnreadCount}) ${baseTitle}` : baseTitle;
+        }
+        function openChatModal() {
+            const m = document.getElementById('chatModal');
+            if (m) m.classList.remove('hidden');
+            updateChatSoundBtn();
+            try { localStorage.setItem(CHAT_LAST_READ_KEY, String(Date.now())); } catch (e) {}
+            updateChatUnreadBadge(0);
+            startChatListener();
+            const box = document.getElementById('chatMessagesBox');
+            if (box) box.scrollTop = box.scrollHeight;
+            setTimeout(() => document.getElementById('chatInput')?.focus(), 50);
+        }
+        function closeChatModal() {
+            const m = document.getElementById('chatModal');
+            if (m) m.classList.add('hidden');
+        }
+        function openFeedbackModal() {
+            const m = document.getElementById('feedbackModal');
+            if (m) m.classList.remove('hidden');
+            setTimeout(() => document.getElementById('feedbackText')?.focus(), 50);
+        }
+        function closeFeedbackModal() {
+            const m = document.getElementById('feedbackModal');
+            if (m) m.classList.add('hidden');
+        }
+        const CHAT_EMOJIS = ['❄️','💨','🌡️','💧','⚡','🔧','🔨','🛠️','🪛','🪜','🧱','📏','🧰','🔌','🧊','🔥','🚗','📦','💰','👍','🤝','💪','👌','😂','😅','🤔','😱','🙏'];
+        const NICK_COLORS = ['#38bdf8','#34d399','#a78bfa','#fb7185','#f472b6','#2dd4bf','#60a5fa','#c084fc','#4ade80','#fb923c'];
+        function getNickColor(name) {
+            const s = String(name || '').trim().toLowerCase();
+            if (s === 'алексей') return '#fbbf24';
+            let h = 0;
+            for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+            return NICK_COLORS[h % NICK_COLORS.length];
+        }
+        function getChatSenderName() {
+            if (typeof currentUserId !== 'undefined' && currentUserId) return String(currentUserId).trim();
+            try {
+                const stored = (typeof PROFILE_STORAGE_KEY !== 'undefined') ? localStorage.getItem(PROFILE_STORAGE_KEY) : '';
+                if (stored && stored.trim()) return stored.trim();
+            } catch (e) {}
+            return 'Гость';
+        }
+        function toggleChatEmojiPanel() {
+            const p = document.getElementById('chatEmojiPanel');
+            if (!p) return;
+            if (!p.innerHTML.trim()) {
+                p.innerHTML = CHAT_EMOJIS.map(em => `<button type="button" onclick="insertChatEmoji('${em}')" class="text-lg hover:bg-slate-800 rounded-lg px-1.5 py-0.5 transition">${em}</button>`).join('');
+            }
+            p.classList.toggle('hidden');
+        }
+        function insertChatEmoji(em) {
+            const inp = document.getElementById('chatInput');
+            if (!inp) return;
+            const start = inp.selectionStart != null ? inp.selectionStart : inp.value.length;
+            const end = inp.selectionEnd != null ? inp.selectionEnd : inp.value.length;
+            inp.value = inp.value.slice(0, start) + em + inp.value.slice(end);
+            const pos = start + em.length;
+            inp.focus();
+            try { inp.setSelectionRange(pos, pos); } catch (e) {}
+        }
+        function escapeChatHtml(s) {
+            return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        function startChatListener() {
+            if (chatUnsub || typeof db === 'undefined' || !db) return;
+            const box = document.getElementById('chatMessagesBox');
+            let initialLoad = true;
+            try {
+                chatUnsub = db.collection('chat_messages').orderBy('createdAt', 'desc').limit(80).onSnapshot(snap => {
+                    const docs = [];
+                    snap.forEach(d => docs.push({ id: d.id, ...d.data() }));
+                    docs.reverse();
+                    const modal = document.getElementById('chatModal');
+                    const isOpen = modal && !modal.classList.contains('hidden');
+                    const myId = getChatSenderName();
+                    let lastRead = 0;
+                    try { lastRead = parseInt(localStorage.getItem(CHAT_LAST_READ_KEY) || '0', 10) || 0; } catch (e) {}
+
+                    if (box) {
+                        if (!docs.length) {
+                            box.innerHTML = `<div class="text-center text-xs text-slate-500 py-8">Пока нет сообщений. Напишите первым!</div>`;
+                        } else {
+                            box.innerHTML = docs.map(msg => {
+                                const sender = msg.installerId || 'Гость';
+                                const mine = sender === myId;
+                                const nickColor = mine ? '#e0f2fe' : getNickColor(sender);
+                                const ts = msg.createdAt ? new Date(msg.createdAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
+                                return `<div class="flex ${mine ? 'justify-end' : 'justify-start'}">
+                                    <div class="max-w-[82%] rounded-xl px-3 py-2 text-xs ${mine ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-100 border border-slate-700'}">
+                                        <div class="flex items-center justify-between gap-3 text-[10px] font-bold mb-0.5">
+                                            <span style="color:${nickColor};">${escapeChatHtml(sender)}</span>
+                                            <span class="font-normal opacity-80 text-slate-300">${ts}</span>
+                                        </div>
+                                        <div class="whitespace-pre-wrap break-words">${escapeChatHtml(msg.text || '')}</div>
+                                    </div>
+                                </div>`;
+                            }).join('');
+                            if (isOpen) box.scrollTop = box.scrollHeight;
+                        }
+                    }
+
+                    const newest = docs.length ? (docs[docs.length - 1].createdAt || 0) : 0;
+                    if (isOpen) {
+                        try { localStorage.setItem(CHAT_LAST_READ_KEY, String(Math.max(Date.now(), newest))); } catch (e) {}
+                        updateChatUnreadBadge(0);
+                    } else {
+                        const unread = docs.filter(m => (m.createdAt || 0) > lastRead && m.installerId !== myId).length;
+                        updateChatUnreadBadge(unread);
+                        if (!initialLoad && newest > chatLastMsgTime) {
+                            const lastMsg = docs[docs.length - 1];
+                            if (lastMsg && lastMsg.installerId !== myId) {
+                                playChatBeep();
+                                showToast(`💬 ${lastMsg.installerId || 'Мастер'}: ${(lastMsg.text || '').slice(0, 40)}`);
+                            }
+                        }
+                    }
+                    chatLastMsgTime = Math.max(chatLastMsgTime, newest);
+                    initialLoad = false;
+                }, () => {
+                    if (box) box.innerHTML = `<div class="text-center text-xs text-amber-300 py-8">Нет доступа к коллекции chat_messages (проверьте правила Firebase)</div>`;
+                });
+            } catch (e) {}
+        }
+        async function sendChatMessage(e) {
+            e.preventDefault();
+            const inp = document.getElementById('chatInput');
+            const text = (inp ? inp.value : '').trim();
+            if (!text) return;
+            const now = Date.now();
+            if (now - chatLastSentAt < 2000) {
+                showToast('Подождите 2 секунды перед следующей отправкой');
+                return;
+            }
+            const btn = document.getElementById('chatSendBtn');
+            if (btn) btn.disabled = true;
+            try {
+                const myId = getChatSenderName();
+                if (myId.trim().toLowerCase() === 'алексей') {
+                    showToast('Этот ник зарезервирован, выберите другое имя');
+                    return;
+                }
+                await db.collection('chat_messages').add({
+                    installerId: myId,
+                    text: text.slice(0, 500),
+                    createdAt: now
+                });
+                chatLastSentAt = now;
+                if (inp) inp.value = '';
+            } catch (err) {
+                showToast('Не удалось отправить сообщение (проверьте правила Firebase)');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+        async function submitFeedback(e) {
+            e.preventDefault();
+            const cat = document.getElementById('feedbackCategory')?.value || 'idea';
+            const textEl = document.getElementById('feedbackText');
+            const text = (textEl ? textEl.value : '').trim();
+            if (!text) return;
+            const btn = document.getElementById('feedbackSendBtn');
+            if (btn) btn.disabled = true;
+            try {
+                const myId = getChatSenderName();
+                await db.collection('feedback').add({
+                    installerId: myId,
+                    category: cat,
+                    text: text.slice(0, 1000),
+                    createdAt: Date.now(),
+                    read: false
+                });
+                if (textEl) textEl.value = '';
+                closeFeedbackModal();
+                showToast('✅ Спасибо! Сообщение отправлено.');
+            } catch (err) {
+                showToast('Не удалось отправить отзыв (проверьте правила Firebase)');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        window.onload = function () {
+            loadState();
+            setTimeout(startChatListener, 1200);
+        };
     </script>
 </body>
 </html>
