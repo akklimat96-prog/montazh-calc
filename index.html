@@ -280,6 +280,7 @@
                         <div class="flex items-center gap-2 flex-wrap">
                             <h1 class="font-extrabold text-base sm:text-lg text-white tracking-tight">МОНТАЖНЫЙ КАЛЬКУЛЯТОР</h1>
                             <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-gradient-to-r from-sky-400 to-cyan-400 text-slate-950 shadow">РАБОЧАЯ ПАНЕЛЬ</span>
+                            <span id="appVersionBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-cyan-300 border border-cyan-500/30">v3.0</span>
                         </div>
                         <p class="text-xs text-cyan-200/80 font-medium flex items-center gap-1.5">
                             <span>❄️</span>
@@ -292,8 +293,7 @@
                     <div class="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-xl bg-slate-900 border border-cyan-500/30 text-cyan-200 font-semibold">
                         <span>👷</span>
                         <span id="currentProfileBadge">—</span>
-                        <button type="button" onclick="editDisplayName()" class="ml-1 text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-0.5 rounded-lg border border-slate-600 transition" title="Переименовать отображаемый ник">✏️</button>
-                        <button type="button" onclick="openProfileModal(true)" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-0.5 rounded-lg border border-slate-600 transition">Сменить</button>
+                        <button type="button" onclick="editDisplayName()" class="ml-1 text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-0.5 rounded-lg border border-slate-600 transition" title="Редактировать отображаемый ник">✏️</button>
                     </div>
                     <div id="cloudStatus" class="p-2 rounded-xl bg-slate-900 flex items-center justify-center border border-slate-700" title="Синхронизация облака...">
                         <span id="cloudDot" class="w-3 h-3 rounded-full bg-slate-500 animate-pulse"></span>
@@ -1177,7 +1177,7 @@
             if (modal) modal.classList.add('hidden');
         }
 
-        function submitProfileLogin() {
+        async function submitProfileLogin() {
             const inp = document.getElementById('profileLoginInput');
             const err = document.getElementById('profileLoginError');
             const rawName = (inp ? inp.value : '').trim();
@@ -1195,6 +1195,26 @@
                 if (err) err.innerText = 'Этот ник зарезервирован, выберите другое имя';
                 showToast('Этот ник зарезервирован, выберите другое имя');
                 return;
+            }
+            if (typeof db !== 'undefined' && db) {
+                try {
+                    const snap = await db.collection('installers').get();
+                    const lowUid = uid.toLowerCase();
+                    let taken = false;
+                    snap.forEach(d => {
+                        const data = d.data() || {};
+                        const dId = String(d.id || '').trim().toLowerCase();
+                        const dUser = String(data.userId || '').trim().toLowerCase();
+                        const dDisp = String(data.displayName || '').trim().toLowerCase();
+                        if (dId !== lowUid && dDisp === lowUid) taken = true;
+                        if (dUser && dUser !== lowUid && dDisp === lowUid) taken = true;
+                    });
+                    if (taken) {
+                        if (err) err.innerText = 'Этот ник уже занят другим монтажником, выберите другой';
+                        showToast('Этот ник уже занят, выберите другой');
+                        return;
+                    }
+                } catch (e) {}
             }
             currentUserId = uid;
             safeLocalSet(PROFILE_STORAGE_KEY, currentUserId);
@@ -1431,19 +1451,9 @@
                     }
                     if (data && data.id) cloudMap.set(data.id, data);
                 });
-                if (!hasInitialCloudSync) {
-                    hasInitialCloudSync = true;
-                    savedObjects.forEach(localObj => {
-                        if (localObj && localObj.id && localObj.pendingCloudSync && !deletedIds.has(localObj.id) && !cloudMap.has(localObj.id)) {
-                            const cleanObj = { ...localObj };
-                            delete cleanObj.pendingCloudSync;
-                            db.collection("estimates").doc(localObj.id).set(cleanObj).catch(console.error);
-                            cloudMap.set(localObj.id, cleanObj);
-                        }
-                    });
-                }
+                hasInitialCloudSync = true;
                 savedObjects = Array.from(cloudMap.values()).sort((a, b) => (b.id || '').localeCompare(a.id || ''));
-                localStorage.setItem(LOCAL_HISTORY_KEY, JSON.stringify(savedObjects));
+                try { localStorage.setItem(LOCAL_HISTORY_KEY, JSON.stringify(savedObjects)); } catch (e) {}
                 updateHistoryBadge();
                 if (!document.getElementById('historyModal').classList.contains('hidden')) renderHistoryList();
                 setCloudStatus(true, 'Облако активно');
@@ -3914,7 +3924,7 @@
             for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
             return NICK_COLORS[h % NICK_COLORS.length];
         }
-        function editDisplayName() {
+        async function editDisplayName() {
             if (!currentUserId) { openProfileModal(false); return; }
             const cur = getChatSenderName();
             const next = prompt('Введите новое отображаемое имя (ник в чате и списке профилей):', cur);
@@ -3924,6 +3934,26 @@
             if (trimmed.toLowerCase() === 'алексей') {
                 showToast('Этот ник зарезервирован, выберите другое имя');
                 return;
+            }
+            if (typeof db !== 'undefined' && db) {
+                try {
+                    const snap = await db.collection('installers').get();
+                    const lowNew = trimmed.toLowerCase();
+                    const myIdLow = String(currentUserId).trim().toLowerCase();
+                    let taken = false;
+                    snap.forEach(d => {
+                        const data = d.data() || {};
+                        const dIdLow = String(d.id || '').trim().toLowerCase();
+                        if (dIdLow === myIdLow) return;
+                        const dDispLow = String(data.displayName || '').trim().toLowerCase();
+                        const dUserLow = String(data.userId || '').trim().toLowerCase();
+                        if (dDispLow === lowNew || dUserLow === lowNew || dIdLow === lowNew) taken = true;
+                    });
+                    if (taken) {
+                        showToast('Этот ник уже занят другим монтажником, выберите другой');
+                        return;
+                    }
+                } catch (e) {}
             }
             try { localStorage.setItem('installer_display_name_' + currentUserId, trimmed); } catch (e) {}
             const badge = document.getElementById('currentProfileBadge');
@@ -4101,11 +4131,38 @@
             } catch (e) {}
         }
 
+        const APP_VERSION = '3.0';
+        function checkAppVersion() {
+            if (typeof db === 'undefined' || !db) return;
+            try {
+                db.collection('system').doc('config').get().then(doc => {
+                    if (!doc.exists) return;
+                    const data = doc.data() || {};
+                    const minVer = String(data.minVersion || '').trim();
+                    if (!minVer) return;
+                    const curNum = parseFloat(APP_VERSION) || 0;
+                    const minNum = parseFloat(minVer) || 0;
+                    if (minNum > curNum) {
+                        const warn = '⚠️ Вы используете старую версию калькулятора, обновите страницу / откройте актуальную ссылку.';
+                        showToast(warn);
+                        if (!document.getElementById('outdatedVersionBanner')) {
+                            const bar = document.createElement('div');
+                            bar.id = 'outdatedVersionBanner';
+                            bar.className = 'fixed top-0 inset-x-0 z-50 bg-amber-500 text-slate-950 text-xs font-extrabold text-center py-2 px-4 shadow-lg';
+                            bar.innerText = warn;
+                            document.body.appendChild(bar);
+                        }
+                    }
+                }).catch(() => {});
+            } catch (e) {}
+        }
+
         window.onload = function () {
             loadState();
             setTimeout(() => {
                 startChatListener();
                 sendInstallerPresence();
+                checkAppVersion();
             }, 1200);
             setInterval(sendInstallerPresence, 60000);
         };
