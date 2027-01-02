@@ -266,9 +266,21 @@
                 <h2 class="text-lg font-extrabold text-white">Личный профиль монтажника</h2>
                 <p class="text-xs text-cyan-200/80 mt-1">У каждого мастера свой индивидуальный прайс в облаке</p>
             </div>
-            <div class="text-left space-y-1.5">
-                <label class="block text-xs font-semibold text-slate-300">Введите ваш логин или имя (например, ivan_ekb):</label>
-                <input type="text" id="profileLoginInput" placeholder="ivan_ekb" autocomplete="off" onkeydown="if(event.key==='Enter') submitProfileLogin()" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm font-bold text-white">
+            <div class="text-left space-y-2.5">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Ваш уникальный ник / имя (например, ivan_ekb):</label>
+                    <input type="text" id="profileLoginInput" placeholder="ivan_ekb" autocomplete="off" onkeydown="if(event.key==='Enter') document.getElementById('profilePinInput')?.focus()" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm font-bold text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">ПИН-код (4 цифры):</label>
+                    <input type="password" id="profilePinInput" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" onkeydown="if(event.key==='Enter') submitProfileLogin()" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm font-bold text-center tracking-[0.5em] text-white">
+                </div>
+                <div class="rounded-xl bg-cyan-950/50 border border-cyan-500/30 p-2.5 text-[11px] leading-relaxed text-cyan-100/90">
+                    <b>Зачем нужен ПИН-код?</b><br>
+                    • Чтобы никто другой не занял ваш ник и не изменил ваш прайс.<br>
+                    • Чтобы вы могли войти в свой профиль с другого телефона или компьютера (введите тот же ник и те же 4 цифры).<br>
+                    <span class="text-amber-300 font-bold">⚠️ Не забывайте свой ПИН-код!</span>
+                </div>
                 <div id="profileLoginError" class="text-xs text-rose-400 min-h-[16px]"></div>
             </div>
             <button type="button" onclick="submitProfileLogin()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-2.5 rounded-xl transition shadow-lg shadow-emerald-600/20">Войти</button>
@@ -1190,8 +1202,10 @@
 
         async function submitProfileLogin() {
             const inp = document.getElementById('profileLoginInput');
+            const pinInp = document.getElementById('profilePinInput');
             const err = document.getElementById('profileLoginError');
             const rawName = (inp ? inp.value : '').trim();
+            const pin = (pinInp ? pinInp.value : '').trim();
             if (rawName.toLowerCase() === 'алексей') {
                 if (err) err.innerText = 'Этот ник зарезервирован, выберите другое имя';
                 showToast('Этот ник зарезервирован, выберите другое имя');
@@ -1199,7 +1213,7 @@
             }
             const uid = normalizeUserId(rawName);
             if (!uid) {
-                if (err) err.innerText = 'Пожалуйста, введите логин или имя';
+                if (err) err.innerText = 'Пожалуйста, введите ник или имя';
                 return;
             }
             if (uid.toLowerCase() === 'алексей') {
@@ -1207,23 +1221,40 @@
                 showToast('Этот ник зарезервирован, выберите другое имя');
                 return;
             }
+            if (!/^\d{4}$/.test(pin)) {
+                if (err) err.innerText = 'Введите ПИН-код ровно из 4 цифр';
+                return;
+            }
             if (typeof db !== 'undefined' && db) {
                 try {
-                    const snap = await db.collection('installers').get();
-                    const lowUid = uid.toLowerCase();
-                    let taken = false;
-                    snap.forEach(d => {
-                        const data = d.data() || {};
-                        const dId = String(d.id || '').trim().toLowerCase();
-                        const dUser = String(data.userId || '').trim().toLowerCase();
-                        const dDisp = String(data.displayName || '').trim().toLowerCase();
-                        if (dId !== lowUid && dDisp === lowUid) taken = true;
-                        if (dUser && dUser !== lowUid && dDisp === lowUid) taken = true;
-                    });
-                    if (taken) {
-                        if (err) err.innerText = 'Этот ник уже занят другим монтажником, выберите другой';
-                        showToast('Этот ник уже занят, выберите другой');
-                        return;
+                    const docRef = db.collection('installers').doc(uid);
+                    const myDoc = await docRef.get();
+                    if (myDoc.exists) {
+                        const myData = myDoc.data() || {};
+                        if (myData.pin && String(myData.pin) !== pin) {
+                            if (err) err.innerText = 'Неверный ПИН-код для этого ника (если это другой монтажник — выберите другой ник)';
+                            showToast('Неверный ПИН-код');
+                            return;
+                        }
+                        if (!myData.pin) {
+                            await docRef.set({ userId: uid, pin: pin, lastSeen: Date.now() }, { merge: true });
+                        }
+                    } else {
+                        const snap = await db.collection('installers').get();
+                        const lowUid = uid.toLowerCase();
+                        let taken = false;
+                        snap.forEach(d => {
+                            const data = d.data() || {};
+                            const dId = String(d.id || '').trim().toLowerCase();
+                            const dDisp = String(data.displayName || '').trim().toLowerCase();
+                            if (dId !== lowUid && dDisp === lowUid) taken = true;
+                        });
+                        if (taken) {
+                            if (err) err.innerText = 'Этот ник уже занят другим монтажником, выберите другой';
+                            showToast('Этот ник уже занят, выберите другой');
+                            return;
+                        }
+                        await docRef.set({ userId: uid, displayName: uid, pin: pin, lastSeen: Date.now() }, { merge: true });
                     }
                 } catch (e) {}
             }
@@ -4168,11 +4199,35 @@
             } catch (e) {}
         }
 
+        let installerDocUnsub = null;
+        function watchMyProfileDeletion() {
+            if (installerDocUnsub || typeof db === 'undefined' || !db) return;
+            const uid = (typeof currentUserId !== 'undefined' && currentUserId) ? String(currentUserId).trim() : '';
+            if (!uid || uid === 'Гость' || uid.toLowerCase() === 'алексей') return;
+            let wasSeen = false;
+            try {
+                installerDocUnsub = db.collection('installers').doc(uid).onSnapshot(doc => {
+                    if (doc.exists) {
+                        wasSeen = true;
+                        return;
+                    }
+                    if (wasSeen && !doc.exists) {
+                        try { localStorage.removeItem(PROFILE_STORAGE_KEY); } catch (e) {}
+                        try { localStorage.removeItem('installer_display_name_' + uid); } catch (e) {}
+                        currentUserId = '';
+                        if (typeof openProfileModal === 'function') openProfileModal(false);
+                        showToast('Ваш профиль был удалён. Введите новый ник.');
+                    }
+                }, () => {});
+            } catch (e) {}
+        }
+
         window.onload = function () {
             loadState();
             setTimeout(() => {
                 startChatListener();
                 sendInstallerPresence();
+                watchMyProfileDeletion();
                 checkAppVersion();
             }, 1200);
             setInterval(sendInstallerPresence, 60000);
